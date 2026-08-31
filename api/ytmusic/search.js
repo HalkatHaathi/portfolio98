@@ -20,7 +20,7 @@ const buildQueryString = (query = {}) => {
   const params = new URLSearchParams();
 
   for (const [key, value] of Object.entries(query)) {
-    if (key === "path" || value == null) continue;
+    if (value == null) continue;
 
     if (Array.isArray(value)) {
       value.forEach((entry) => params.append(key, entry));
@@ -44,28 +44,27 @@ const readRequestBody = (req) => {
 export default async function handler(req, res) {
   if (req.method === "OPTIONS") {
     res.setHeader("Access-Control-Allow-Origin", "*");
-    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type");
     return res.status(204).end();
   }
 
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: { message: "Method not allowed." } });
+  }
+
   try {
-    const pathParts = req.query.path;
-    const endpoint = Array.isArray(pathParts)
-      ? pathParts.join("/")
-      : pathParts || "";
-
-    if (!endpoint) {
-      return res.status(400).json({ error: { message: "Missing YouTube Music endpoint." } });
-    }
-
     const queryString = buildQueryString(req.query);
-    const targetUrl = `${YTM_ORIGIN}/youtubei/v1/${endpoint}${queryString}`;
+    const targetUrl = `${YTM_ORIGIN}/youtubei/v1/search${queryString}`;
     const clientVersion = getYtmClientVersion();
     const requestBody = readRequestBody(req);
 
+    if (!requestBody) {
+      return res.status(400).json({ error: { message: "Missing search request body." } });
+    }
+
     const upstream = await fetch(targetUrl, {
-      method: req.method,
+      method: "POST",
       headers: {
         ...getYtmProxyHeaders(clientVersion),
         "Content-Type": "application/json",

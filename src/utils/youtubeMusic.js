@@ -171,7 +171,18 @@ const searchYouTubeMusicCatalog = async (query) => {
     }),
   });
 
-  const data = await response.json().catch(() => ({}));
+  const raw = await response.text();
+  let data = {};
+
+  try {
+    data = raw ? JSON.parse(raw) : {};
+  } catch {
+    throw new Error(
+      response.status === 404
+        ? "YouTube Music search failed: API route not found on this deployment."
+        : "YouTube Music search failed: Unexpected server response."
+    );
+  }
 
   if (!response.ok) {
     const reason =
