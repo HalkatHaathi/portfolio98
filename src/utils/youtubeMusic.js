@@ -176,7 +176,9 @@ const searchYouTubeMusicCatalog = async (query) => {
   if (!response.ok) {
     const reason =
       data?.error?.message ||
-      `Request failed (${response.status}).`;
+      (response.status === 404
+        ? "Search API is unavailable on this deployment."
+        : `Request failed (${response.status}).`);
     throw new Error(`YouTube Music search failed: ${reason}`);
   }
 
