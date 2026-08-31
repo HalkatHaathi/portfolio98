@@ -23,24 +23,22 @@ const Startmenu = ({ active, startShutdown }) => {
     setSelectedItem(item === selectedItem ? null : item);
   };
 
+  const handleItemHover = (item) => {
+    setSelectedItem(item);
+  };
+
   const renderSidebox = (item) => {
     if (selectedItem === item) {
       switch (item) {
         case "update":
           return (
-            <div
-              className="absolute left-[98%] w-[200px] bg-[#bbc3c4] text-slate-900"
-              id="sidebox"
-            >
+            <div className="startmenu-sidebox w-[200px] bg-[#bbc3c4] text-slate-900" id="sidebox">
               {/* Content for Windows Update sidebox */}
             </div>
           );
         case "documents":
           return (
-            <div
-              className="absolute left-[98%] px-3 w-[200px] bg-[#bbc3c4] text-slate-900"
-              id="sidebox"
-            >
+            <div className="startmenu-sidebox px-3 w-[200px] bg-[#bbc3c4] text-slate-900" id="sidebox">
               {/* Content for Documents sidebox */}
               <div className="flex flex-row justify-between items-center gap-x-2 py-1 px-3 w-full  text-slate-700">
                 <div className="flex flex-row justify-center items-center gap-x-2">
@@ -69,10 +67,7 @@ const Startmenu = ({ active, startShutdown }) => {
           );
         case "settings":
           return (
-            <div
-              className="absolute left-[98%] w-[200px] bg-[#bbc3c4] text-slate-900"
-              id="sidebox"
-            >
+            <div className="startmenu-sidebox w-[200px] bg-[#bbc3c4] text-slate-900" id="sidebox">
               <div className="flex flex-row justify-between items-center gap-x-2 py-1 px-3 w-full  text-slate-700">
                 <div className="flex flex-row justify-center items-center gap-x-2">
                   <h1 className="font-vt font-semibold text-xs">
@@ -128,10 +123,7 @@ const Startmenu = ({ active, startShutdown }) => {
           );
           case "help":
           return (
-            <div
-              className="absolute left-[98%] w-[200px] bg-[#bbc3c4] text-slate-900"
-              id="sidebox"
-            >
+            <div className="startmenu-sidebox w-[200px] bg-[#bbc3c4] text-slate-900" id="sidebox">
               {/* Content for Windows Update sidebox */}
               <div className="flex flex-row justify-between items-center gap-x-2 py-1 px-3 w-full  text-slate-700">
                 <div className="flex flex-row justify-center items-center gap-x-2">
@@ -161,10 +153,11 @@ const Startmenu = ({ active, startShutdown }) => {
           </div>
           <div className="startmenu-items w-full flex flex-col justify-start items-start">
             <div
-              className="w-full flex flex-row justify-between items-center gap-x-2 py-2 px-3 hover:bg-[#0000a2] text-slate-700 hover:text-white"
+              className="startmenu-item flex flex-row justify-between items-center gap-x-2 py-2 px-3 hover:bg-[#0000a2] text-slate-700 hover:text-white"
               onClick={() => handleItemClick("update")}
+              onMouseEnter={() => handleItemHover("update")}
             >
-              <div className="flex flex-row justify-center items-center gap-x-2 relative">
+              <div className="flex flex-row justify-center items-center gap-x-2">
                 <img src={Update} alt="" className="w-[24px] h-[24px]" />
                 <h1 className="font-vt font-semibold text-sm">
                   Windows Update
@@ -175,10 +168,11 @@ const Startmenu = ({ active, startShutdown }) => {
             </div>
             <div className="divider border-t-[1px] border-t-[#808088] border-b-[1px] border-b-white w-full"></div>
             <div
-              className="flex flex-row justify-between items-center gap-x-2 py-2 px-3 w-full  text-slate-700 hover:bg-[#0000a2] hover:text-white"
+              className="startmenu-item flex flex-row justify-between items-center gap-x-2 py-2 px-3 text-slate-700 hover:bg-[#0000a2] hover:text-white"
               onClick={() => handleItemClick("documents")}
+              onMouseEnter={() => handleItemHover("documents")}
             >
-              <div className="flex flex-row justify-center items-center gap-x-2 relative">
+              <div className="flex flex-row justify-center items-center gap-x-2">
                 <img src={Document} alt="" className="w-[24px] h-[24px]" />
                 <h1 className="font-vt font-semibold text-sm">Documents</h1>
               </div>
@@ -186,8 +180,9 @@ const Startmenu = ({ active, startShutdown }) => {
               {renderSidebox("documents")}
             </div>
             <div
-              className="flex flex-row justify-between items-center gap-x-2 py-2 px-3 w-full  text-slate-700 hover:bg-[#0000a2] hover:text-white"
+              className="startmenu-item flex flex-row justify-between items-center gap-x-2 py-2 px-3 text-slate-700 hover:bg-[#0000a2] hover:text-white"
               onClick={() => handleItemClick("settings")}
+              onMouseEnter={() => handleItemHover("settings")}
             >
               <div className="flex flex-row justify-center items-center gap-x-2">
                 <img src={Settings} alt="" className="w-[24px] h-[24px]" />
@@ -203,8 +198,10 @@ const Startmenu = ({ active, startShutdown }) => {
               </div>
               <IoMdArrowDropright />
             </div>
-            <div className="flex flex-row justify-between items-center gap-x-2 py-2 px-3 w-full  text-slate-700 hover:bg-[#0000a2] hover:text-white"
-                onClick={() => handleItemClick("help")}
+            <div
+              className="startmenu-item flex flex-row justify-between items-center gap-x-2 py-2 px-3 text-slate-700 hover:bg-[#0000a2] hover:text-white"
+              onClick={() => handleItemClick("help")}
+              onMouseEnter={() => handleItemHover("help")}
             >
               <div className="flex flex-row justify-center items-center gap-x-2">
                 <img src={Help} alt="" className="w-[24px] h-[24px]" />

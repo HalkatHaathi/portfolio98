@@ -298,9 +298,29 @@
 #startmenu {
     position: absolute;
     box-shadow: inset -1px -1px 0px #0c0c0c, inset 1px 1px 0px #bbc3c4, inset -2px -2px 0px #808088, inset 2px 2px 0px #ffffff;
-    overflow: hidden;
+    overflow: visible;
     bottom: 100%;
     left: 16px;
+    z-index: 60;
+}
+
+.startmenu-item {
+    position: relative;
+    width: 100%;
+}
+
+.startmenu-items {
+    min-width: 0;
+    overflow: visible;
+}
+
+#sidebox,
+.startmenu-sidebox {
+    position: absolute;
+    top: 0;
+    left: 100%;
+    z-index: 70;
+    box-shadow: inset -1px -1px 0px #0c0c0c, inset 1px 1px 0px #bbc3c4, inset -2px -2px 0px #808088, inset 2px 2px 0px #ffffff;
 }
 
 .startmenu-brand {
@@ -344,12 +364,8 @@
     line-height: 1;
 }
 
-.startmenu-items {
-    min-width: 0;
-}
-
-#sidebox {
-    box-shadow: inset -1px -1px 0px #0c0c0c, inset 1px 1px 0px #bbc3c4, inset -2px -2px 0px #808088, inset 2px 2px 0px #ffffff;
+.taskbar-shell {
+    overflow: visible;
 }
 
 ::-webkit-scrollbar {
