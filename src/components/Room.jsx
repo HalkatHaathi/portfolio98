@@ -142,15 +142,8 @@ export default function Room({ onEnter }) {
     audio.current = createRoomAudio(new AudioContext());
     audio.current.setMuted(muted.current);
     radio.current = createRadio((el) => audio.current.wireRadio(el), setStation);
-    // the radio comes on with the first gesture, unless the visitor's first act is to work its own button
-    let first = true;
-    const start = (e) => {
-      audio.current?.resume();
-      if (first && (e.type === "click" || e.type === "keydown" || e.type === "touchend")) {
-        first = false;
-        if (!muted.current && !e.target.closest?.("[data-radio]")) radio.current?.play();
-      }
-    };
+    // browsers keep sound off until a gesture; the radio itself only ever comes on from its own button
+    const start = () => audio.current?.resume();
     // capture, so sound is running before the click's own handler wants to play something
     // browsers differ in which of these they count as the visitor's first gesture
     const gestures = ["pointerdown", "mousedown", "click", "touchend", "keydown"];
@@ -245,6 +238,13 @@ export default function Room({ onEnter }) {
     return undefined;
   }, [hot]);
 
+  // a black cover until the pictures are in and lit for the hour: they are rendered at dusk and arrive one by one
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setReady(true), 10000); // a picture that never comes must not leave the room black
+    return () => clearTimeout(t);
+  }, []);
+
   useEffect(() => {
     if (!hot) return undefined;
     const s = sim.current;
@@ -323,6 +323,12 @@ export default function Room({ onEnter }) {
       look.current.ty = (e.clientY / innerHeight - 0.5) * 2;
     };
     if (!still) addEventListener("pointermove", onMove);
+    const skyMask = Object.assign(new Image(), { src: "/room/sky.webp" });
+    let shown = false;
+    const loaded = () =>
+      c.drawn &&
+      [openImg, closedImg, nightImg].every((r) => r.current?.complete) &&
+      [skyMask, ...["", "_closed", "_night"].map((sfx) => sheets[(s.lampOn ? "on" : "off") + sfx])].every((im) => im.complete);
     let raf;
     let prev = performance.now();
     let pending = 0;
@@ -341,6 +347,10 @@ export default function Room({ onEnter }) {
       audio.current?.setFan(fan.current.rps);
       drawCurtains(now);
       drawFan();
+      if (!shown && loaded()) {
+        shown = true;
+        setReady(true);
+      }
       g.clearRect(0, 0, W, H);
       if (!zoomRef.current) drawCrt(g, hot.screen.map(([x, y]) => ({ x: x * W, y: y * H })), now);
       if (hot.clock) drawClock(g, hot.clock.map(([x, y]) => ({ x: x * W, y: y * H })), new Date(), clockLit.current);
@@ -664,6 +674,8 @@ export default function Room({ onEnter }) {
           </button>
         </div>
       )}
+      {/* under the buttons that follow, so skipping never has to wait */}
+      <div className="absolute inset-0 bg-black pointer-events-none" style={{ opacity: ready ? 0 : 1, transition: "opacity 0.5s ease-out" }} />
       <button
         className="absolute top-4 right-4 text-amber-100/70 text-sm border border-amber-100/30 px-3 py-1 hover:bg-amber-100/10"
         onClick={onEnter}
