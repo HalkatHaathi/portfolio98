@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game Boy</title>
+<link rel="stylesheet" href="/emu/data/emulator.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0d0a; color: #d8e0c8; font: 14px ui-monospace, Menlo, monospace; }
+  button, label.add { font: inherit; color: inherit; background: #1b2117; border: 1px solid #5b6b47; border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+  button:hover, label.add:hover { background: #29331f; }
+  :focus-visible, label.add:focus-within { outline: 2px solid #c8e09a; }
+  #library { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px; overflow: auto; height: 100%; box-sizing: border-box; }
+  #list { list-style: none; margin: 0; padding: 0; width: min(100%, 420px); }
+  #list li { display: flex; gap: 6px; margin-bottom: 6px; }
+  #list li button:first-child { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  h1 { margin: 4px 0; font-size: 20px; }
+  p { font-size: 11px; max-width: 420px; text-align: center; opacity: 0.7; margin: 0; }
+  .sr { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  #player { display: none; flex-direction: column; height: 100%; }
+  /* the Game Boy around this page has real buttons */
+  .ejs_virtualGamepad_parent { display: none !important; }
+  #screen { flex: 1; min-height: 0; }
+</style>
+</head>
+<body>
+<main id="library">
+  <h1>GAMES</h1>
+  <label class="add">Add a game file (.gba, .gb, .gbc)<input class="sr" id="file" type="file" accept=".gba,.gb,.gbc,.zip,.7z"></label>
+  <ul id="list"></ul>
+  <p>Nothing is uploaded: your game and saves stay in this browser on this device. Use games you have the right to play.</p>
+  <p id="error" role="alert"></p>
+</main>
+<div id="player">
+  <div id="screen"><div id="game"></div></div>
+</div>
+<script src="/emu/data/src/emulator.js"></script>
+<script src="/emu/data/src/nipplejs.js"></script>
+<script src="/emu/data/src/shaders.js"></script>
+<script src="/emu/data/src/storage.js"></script>
+<script src="/emu/data/src/gamepad.js"></script>
+<script src="/emu/data/src/GameManager.js"></script>
+<script src="/emu/data/src/socket.io.min.js"></script>
+<script src="/emu/data/src/compression.js"></script>
+<script src="/emu/player.js"></script>
+</body>
+</html>

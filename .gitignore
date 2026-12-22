@@ -28,3 +28,7 @@ client_secret*.json
 *.njsproj
 *.sln
 *.sw?
+
+# Blender working renders (site assets live in public/room)
+blender/out
+

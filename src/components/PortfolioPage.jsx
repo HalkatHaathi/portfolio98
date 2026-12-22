@@ -121,9 +121,9 @@ const PortfolioPage = () => {
               </div>
               <ul>
                 <li>
-                  <a href="/" className="text-lg font-vt font-bold text-[#0000EE] underline">
+                  <Link to="/" className="text-lg font-vt font-bold text-[#0000EE] underline">
                     Home
-                  </a>
+                  </Link>
                 </li>
               </ul>
             </div>
@@ -132,12 +132,12 @@ const PortfolioPage = () => {
                 {["About", "Projects", "Experience", "Contact"].map(
                   (item) => (
                     <li key={item}>
-                      <a
-                        href={`/${item.toLowerCase()}`}
+                      <Link
+                        to={`/${item.toLowerCase()}`}
                         className="text-lg font-vt font-bold text-[#0000EE] underline"
                       >
                         {item}
-                      </a>
+                      </Link>
                     </li>
                   )
                 )}
@@ -168,7 +168,7 @@ const PortfolioPage = () => {
                       key={item}
                       className="text-center text-[28px] font-vt font-bold text-[#0000EE] underline"
                     >
-                      <a href={`/${item.toLowerCase()}`}>{item}</a>
+                      <Link to={`/${item.toLowerCase()}`}>{item}</Link>
                     </li>
                   )
                 )}

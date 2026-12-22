@@ -34,3 +34,10 @@ body {
          url('../src/fonts/Millennium-Italic_0.ttf') format('truetype'),
          url('../src/fonts/Millennium-Regular_0.ttf') format('truetype');
 }
+.app-fade::after { content: ''; position: fixed; inset: 0; z-index: 100000; background: #008080; pointer-events: none; animation: appFade 0.8s ease-out forwards; }
+@keyframes appFade { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
+@keyframes roomPowerOn { from { opacity: 0; filter: brightness(3); } to { opacity: 1; filter: none; } }
+/* the Game Boy's old reflective screen warming up, then the set coming up to the eye from the chair */
+@keyframes gbLight { 0% { opacity: 0; } 30% { opacity: 0.55; } 45% { opacity: 0.3; } 100% { opacity: 1; } }
+@keyframes gbZoom { from { transform: translate(38vw, 42vh) scale(0.08); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .gb-anim { animation: none !important; } }
