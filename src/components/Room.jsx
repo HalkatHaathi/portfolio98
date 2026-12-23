@@ -292,6 +292,8 @@ export default function Room({ onEnter }) {
       if (!sheets[name].getAttribute("src")) sheets[name].src = `/room/fan_${name}.webp`;
       return sheets[name];
     };
+    const mixer = document.createElement("canvas"); // one light's picture of the blades, put together before it is laid down
+    const mg = mixer.getContext("2d");
     const drawFan = () => {
       const lamp = s.lampOn ? "on" : "off";
       if (!hot.fan) return;
@@ -312,14 +314,24 @@ export default function Room({ onEnter }) {
       const mix = exact - Math.floor(exact);
       // at speed, ghost the previous frames over the current one as motion blur
       const ghosts = fan.current.rps > 1.2 ? [[0, 1], [3, 0.45], [6, 0.3]] : [[0, 1], [-1, mix]];
-      passes.forEach(([sh, scale]) => ghosts.forEach(([back, a]) => {
+      if (!passes.length) return;
+      if (mixer.width !== Math.ceil(w) || mixer.height !== Math.ceil(h)) [mixer.width, mixer.height] = [Math.ceil(w), Math.ceil(h)];
+      // wipe first: painting over the last frame let the two lights pile up unevenly, which flickered at dusk
+      fg.clearRect(x, y, w, h);
+      passes.forEach(([sh, scale]) => {
         const tw = sh.naturalWidth / cols;
         const th = sh.naturalHeight / (frames / cols);
-        const f = (now - back + frames * 3) % frames;
-        fg.globalAlpha = a * scale;
-        // sample 1px inside the cell so its neighbours do not bleed in as thin lines
-        fg.drawImage(sh, (f % cols) * tw + 1, Math.floor(f / cols) * th + 1, tw - 2, th - 2, x + w / tw, y + h / th, (w * (tw - 2)) / tw, (h * (th - 2)) / th);
-      }));
+        mg.clearRect(0, 0, mixer.width, mixer.height);
+        ghosts.forEach(([back, a]) => {
+          const f = (now - back + frames * 3) % frames;
+          mg.globalAlpha = a;
+          // sample 1px inside the cell so its neighbours do not bleed in as thin lines
+          mg.drawImage(sh, (f % cols) * tw + 1, Math.floor(f / cols) * th + 1, tw - 2, th - 2, w / tw, h / th, (w * (tw - 2)) / tw, (h * (th - 2)) / th);
+        });
+        // each light goes over the one before by its own share, the same however far the blades are between frames
+        fg.globalAlpha = scale;
+        fg.drawImage(mixer, x, y);
+      });
     };
     // 24 fps through the simulated cloth; the room's lighting (closed still) fades in step with how shut the curtains are
     const drawCurtains = (now) => {
