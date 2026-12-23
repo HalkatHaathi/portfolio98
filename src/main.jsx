@@ -18,7 +18,8 @@ const skipRoom = () =>
 function Root() {
   const [entered, setEntered] = useState(skipRoom)
   const enter = useCallback(() => setEntered(true), [])
-  if (entered) return <div className="app-fade"><App /></div>
+  // one set of tube lines over the whole screen, so every window and page flickers alike
+  if (entered) return <div className="app-fade"><App />{window.self === window.top && <div className="crt-screen" aria-hidden="true" />}</div>
   return (
     <Suspense fallback={<div className="fixed inset-0 bg-black" />}>
       <Room onEnter={enter} />

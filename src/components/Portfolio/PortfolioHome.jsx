@@ -1,4 +1,5 @@
 import React from 'react'
+import { Link } from 'react-router-dom';
 
 import notepad from "../../assets/icons/Desktop/notepad.png";
 
@@ -64,10 +65,10 @@ const PortfolioHome = () => {
         <h4 className='font-vt text-[16px] px-2 lg:px-0 lg:text-[20px] font-bold text-center'>Student, MSc Physics + Electrical & Communication Engineering</h4>
         <div>
             <ul className='grid grid-cols-1 place-items-center gap-y-6 lg:flex flex-row justify-center items-center gap-x-20 mt-[64px] flex-wrap'>
-                <li className='font-vt font-bold text-2xl text-[#0000EE] underline'><a href="/about">About</a></li>
-                <li className='font-vt font-bold text-2xl text-[#0000EE] underline'><a href="/experience">Experience</a></li>
-                <li className='font-vt font-bold text-2xl text-[#0000EE] underline'><a href="/projects">Projects</a></li>
-                <li className='font-vt font-bold text-2xl text-[#0000EE] underline'><a href="/contact">Contact</a></li>
+                <li className='font-vt font-bold text-2xl text-[#0000EE] underline'><Link to="/about">About</Link></li>
+                <li className='font-vt font-bold text-2xl text-[#0000EE] underline'><Link to="/experience">Experience</Link></li>
+                <li className='font-vt font-bold text-2xl text-[#0000EE] underline'><Link to="/projects">Projects</Link></li>
+                <li className='font-vt font-bold text-2xl text-[#0000EE] underline'><Link to="/contact">Contact</Link></li>
             </ul>
         </div>
     </div>

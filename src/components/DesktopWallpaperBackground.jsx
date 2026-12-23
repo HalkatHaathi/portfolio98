@@ -26,8 +26,7 @@ const DesktopWallpaperBackground = ({
             style={{ backgroundImage: `url(${activeWallpaper.image})` }}
             aria-hidden="true"
           />
-          <div className="desktop-wallpaper-scanlines" aria-hidden="true" />
-        </>
+                  </>
       ) : null}
       {children}
     </div>

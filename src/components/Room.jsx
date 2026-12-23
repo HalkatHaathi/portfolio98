@@ -58,6 +58,12 @@ const load = (im, url) =>
     im.addEventListener("error", done, { once: true });
   });
 
+// the outline of an old tube filling a w x h opening: edges bowed out to the bezel, corners pulled in and rounded
+const tubeOutline = (w, h) => {
+  const [b, r] = [w * 0.007, w * 0.026];
+  return `path("M ${r} ${b} Q ${w / 2} ${-b} ${w - r} ${b} Q ${w - b} ${b} ${w - b} ${r} Q ${w + b} ${h / 2} ${w - b} ${h - r} Q ${w - b} ${h - b} ${w - r} ${h - b} Q ${w / 2} ${h + b} ${r} ${h - b} Q ${b} ${h - b} ${b} ${h - r} Q ${-b} ${h / 2} ${b} ${r} Q ${b} ${b} ${r} ${b} Z")`;
+};
+
 const DESK_CUBE = { kind: "cube", box: [0.478, 0.565, 0.506, 0.607] };
 // the Game Boy on the chair: what you can click, and the four corners of its screen
 // shortcut: windows narrower than about 16:9 crop the chair out of view, a phone layout needs its own way in
@@ -312,8 +318,8 @@ export default function Room({ onEnter }) {
       // blend the next frame in by the fraction of a frame turned, so slow blades glide instead of ticking
       const exact = fan.current.turn * 3 * frames;
       const mix = exact - Math.floor(exact);
-      // at speed, ghost the previous frames over the current one as motion blur
-      const ghosts = fan.current.rps > 1.2 ? [[0, 1], [3, 0.45], [6, 0.3]] : [[0, 1], [-1, mix]];
+      // at speed, mix in the previous frames as motion blur. The weights add up to one, so whatever holds still (the cage) never pulses
+      const ghosts = fan.current.rps > 1.2 ? [[0, 0.4], [3, 0.3], [6, 0.3]] : [[0, 1 - mix], [-1, mix]];
       if (!passes.length) return;
       if (mixer.width !== Math.ceil(w) || mixer.height !== Math.ceil(h)) [mixer.width, mixer.height] = [Math.ceil(w), Math.ceil(h)];
       // wipe first: painting over the last frame let the two lights pile up unevenly, which flickered at dusk
@@ -322,6 +328,7 @@ export default function Room({ onEnter }) {
         const tw = sh.naturalWidth / cols;
         const th = sh.naturalHeight / (frames / cols);
         mg.clearRect(0, 0, mixer.width, mixer.height);
+        mg.globalCompositeOperation = "lighter"; // a true average: painting one over another thickened soft edges, then snapped back
         ghosts.forEach(([back, a]) => {
           const f = (now - back + frames * 3) % frames;
           mg.globalAlpha = a;
@@ -488,6 +495,7 @@ export default function Room({ onEnter }) {
   }, [site]);
 
   const pct = (n) => `${n * 100}%`;
+  const tube = zoom && { left: zoom.box.left - zoom.box.w * 0.017, top: zoom.box.top - zoom.box.h * 0.026, w: zoom.box.w * 1.034, h: zoom.box.h * 1.046 };
   const xs = hot?.screen.map((c) => c[0]);
   const ys = hot?.screen.map((c) => c[1]);
 
@@ -674,9 +682,8 @@ export default function Room({ onEnter }) {
           <div
             className="absolute overflow-hidden"
             style={{
-              ...boxPx(zoom.box),
-              // the glass itself, not the box around it: no black corners over the bezel
-              clipPath: `polygon(${hot.screen.map(([x, y]) => `${((x - Math.min(...xs)) / (Math.max(...xs) - Math.min(...xs))) * 100}% ${((y - Math.min(...ys)) / (Math.max(...ys) - Math.min(...ys))) * 100}%`).join(",")})`,
+              ...boxPx(tube),
+              clipPath: tubeOutline(tube.w, tube.h),
             }}
           >
             <iframe
@@ -685,8 +692,14 @@ export default function Room({ onEnter }) {
               onLoad={(e) => { e.currentTarget.style.opacity = 1; }}
               // same size as blender/desktop.png, so it dissolves over the picture of itself; the delay lets the desktop mount
               // the desktop page is see-through, so without a colour of its own the picture behind ghosts through closed windows
-              style={{ background: "#008080", opacity: 0, transition: "opacity 0.8s ease-in-out 0.6s", width: 1168, height: 900, border: 0, transformOrigin: "0 0", transform: `scale(${zoom.box.w / 1168}, ${zoom.box.h / 900})` }}
+              style={{ background: "#008080", opacity: 0, transition: "opacity 0.8s ease-in-out 0.6s", width: 1168, height: 900, border: 0, transformOrigin: "0 0", transform: `scale(${tube.w / 1168}, ${tube.h / 900})` }}
             />
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{ background: "linear-gradient(155deg, rgba(255,255,255,0.09), rgba(255,255,255,0.02) 28%, transparent 40%), radial-gradient(ellipse 72% 74% at 50% 50%, transparent 66%, rgba(0,0,0,0.22) 86%, rgba(0,0,0,0.55) 100%)" }}
+            />
+            {/* drawn here at the screen's own pixels: lines scaled down inside the frame showed as wide bands */}
+            <div className="crt-screen" style={{ position: "absolute" }} aria-hidden="true" />
             <div
               className="absolute inset-0 pointer-events-none"
               style={{ animation: "roomPowerOn 1.6s ease-in", background: "repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,0,0,.08) 3px)" }}

@@ -136,13 +136,12 @@
 #window {
     box-shadow: inset -2px -2px 0px #0c0c0c, inset 2px 2px 0px #bbc3c4, inset -3px -3px 0px #808088, inset 3px 3px 0px #ffffff;
     background-color: #c0c0c0;
-    background-image: repeating-linear-gradient(#c0c0c0 0px 1px, #b8b8b8 3px 4px);
-    animation: lines 0.066666666s linear infinite;
+    background-color: #c0c0c0;
 }
 
 #window-menubar {
     background-color: #c0c0c0;
-    background-image: repeating-linear-gradient(#c0c0c0 0px 1px, #b8b8b8 3px 4px);
+    background-color: #c0c0c0;
     box-shadow: 0px 2px 0px -1px #ffffff, -1px 2px 0px -1px #ffffff, -1px 1px 0px #808088, 0px 1px 0px #808088, inset 0px -1px 0px #808088, inset -1px 0px 0px #808088, inset 0px 0px 0px 1px #ffffff, -1px 0px 0px #808088, 1px 0px 0px #ffffff, -1px 1px 0px 0px #ffffff, 1px 1px 0px 0px #ffffff, -1px -1px 0px #808088, 0px -1px 0px #808088, inset 0px 1px 0px #ffffff, 1px -1px 0px #ffffff;
 }
 
@@ -159,7 +158,7 @@
 
 #window-extended-menubar {
     background-color: #c0c0c0;
-    background-image: repeating-linear-gradient(#c0c0c0 0px 1px, #b8b8b8 3px 4px);
+    background-color: #c0c0c0;
     box-shadow: 0px 2px 0px -1px #ffffff, -1px 2px 0px -1px #ffffff, -1px 1px 0px #808088, 0px 1px 0px #808088, inset 0px -1px 0px #808088, inset -1px 0px 0px #808088, inset 0px 0px 0px 1px #ffffff, -1px 0px 0px #808088, 1px 0px 0px #ffffff, -1px 1px 0px 0px #ffffff, 1px 1px 0px 0px #ffffff, -1px -1px 0px #808088, 0px -1px 0px #808088, inset 0px 1px 0px #ffffff, 1px -1px 0px #ffffff;
 }
 
@@ -180,7 +179,7 @@
 
 #address {
     background-color: #c0c0c0;
-    background-image: repeating-linear-gradient(#c0c0c0 0px 1px, #b8b8b8 3px 4px);
+    background-color: #c0c0c0;
     box-shadow: 0px 2px 0px -1px #ffffff, -1px 2px 0px -1px #ffffff, -1px 1px 0px #808088, 0px 1px 0px #808088, inset 0px -1px 0px #808088, inset -1px 0px 0px #808088, inset 0px 0px 0px 1px #ffffff, -1px 0px 0px #808088, 1px 0px 0px #ffffff, -1px 1px 0px 0px #ffffff, 1px 1px 0px 0px #ffffff, -1px -1px 0px #808088, 0px -1px 0px #808088, inset 0px 1px 0px #ffffff, 1px -1px 0px #ffffff;
 }
 
@@ -228,8 +227,7 @@
 
 #showcase-window {
     box-shadow: inset -2px -2px 0px #0c0c0c, inset 2px 2px 0px #bbc3c4, inset -3px -3px 0px #808088, inset 3px 3px 0px #ffffff;
-    background: repeating-linear-gradient(#ffffff 0px 1px, rgba(255, 255, 255, 0.9) 3px 4px);
-    animation: lines 0.066666666s linear infinite;
+    background-color: #ffffff;
     z-index: 40;
 }
 
@@ -259,8 +257,7 @@
 
 #terminal-window {
     box-shadow: inset -2px -2px 0px #0c0c0c, inset 2px 2px 0px #bbc3c4, inset -3px -3px 0px #808088, inset 3px 3px 0px #ffffff;
-    background: repeating-linear-gradient(#000000 0px 1px, rgb(0, 0, 0, 0.9) 3px 4px);
-    animation: lines 0.066666666s linear infinite;
+    background-color: #000000;
 }
 
 #doom-window,
@@ -285,14 +282,12 @@
 }
 
 #main-taskbar {
-    background: repeating-linear-gradient(#bfbfbf 0px 1px, rgb(191, 191, 191, 0.75) 3px 4px);
-    animation: lines 0.066666666s linear infinite;
+    background-color: #bfbfbf;
 }
 
 #portfolio-home {
     box-shadow: inset -2px -2px 0px #0c0c0c, inset 2px 2px 0px #bbc3c4, inset -3px -3px 0px #808088, inset 3px 3px 0px #ffffff;
-    background: repeating-linear-gradient(#ffffff 0px 1px, rgb(232, 227, 227) 3px 4px);
-    animation: lines 0.066666666s linear infinite;
+    background-color: #ffffff;
 }
 
 #startmenu {
@@ -1150,8 +1145,7 @@
 
 .signal-demo-window {
     box-shadow: inset -2px -2px 0px #0c0c0c, inset 2px 2px 0px #bbc3c4, inset -3px -3px 0px #808088, inset 3px 3px 0px #ffffff;
-    background: repeating-linear-gradient(#bfbfbf 0px 1px, rgb(191, 191, 191, 0.75) 3px 4px);
-    animation: lines 0.066666666s linear infinite;
+    background-color: #bfbfbf;
     padding: 4px;
     display: flex;
     flex-direction: column;
@@ -1186,23 +1180,19 @@
 }
 
 .desktop-wallpaper-teal {
-    background: repeating-linear-gradient(#008080 0px 1px, rgb(0, 128, 128, 0.8) 3px 4px);
-    animation: lines 0.066666666s linear infinite;
+    background-color: #008080;
 }
 
 .desktop-wallpaper-gray {
-    background: repeating-linear-gradient(#808080 0px 1px, rgb(128, 128, 128, 0.85) 3px 4px);
-    animation: lines 0.066666666s linear infinite;
+    background-color: #808080;
 }
 
 .desktop-wallpaper-blue {
-    background: repeating-linear-gradient(#000080 0px 1px, rgb(0, 0, 128, 0.85) 3px 4px);
-    animation: lines 0.066666666s linear infinite;
+    background-color: #000080;
 }
 
 .desktop-wallpaper-purple {
-    background: repeating-linear-gradient(#400040 0px 1px, rgb(64, 0, 64, 0.85) 3px 4px);
-    animation: lines 0.066666666s linear infinite;
+    background-color: #400040;
 }
 
 .desktop-wallpaper-photo {
@@ -1213,15 +1203,6 @@
     background-repeat: no-repeat;
     z-index: 0;
     pointer-events: none;
-}
-
-.desktop-wallpaper-scanlines {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    z-index: 2;
-    background: repeating-linear-gradient(rgba(0, 0, 0, 0.14) 0px 1px, rgba(0, 0, 0, 0) 3px 4px);
-    animation: lines 0.066666666s linear infinite;
 }
 
 .desktop-context-menu {
@@ -1314,23 +1295,23 @@
 }
 
 .wallpaper-preview-teal {
-    background: repeating-linear-gradient(#008080 0px 1px, rgb(0, 128, 128, 0.8) 3px 4px);
+    background-color: #008080;
 }
 
 .wallpaper-preview-gray {
-    background: repeating-linear-gradient(#808080 0px 1px, rgb(128, 128, 128, 0.85) 3px 4px);
+    background-color: #808080;
 }
 
 .wallpaper-preview-blue {
-    background: repeating-linear-gradient(#000080 0px 1px, rgb(0, 0, 128, 0.85) 3px 4px);
+    background-color: #000080;
 }
 
 .wallpaper-preview-purple {
-    background: repeating-linear-gradient(#400040 0px 1px, rgb(64, 0, 64, 0.85) 3px 4px);
+    background-color: #400040;
 }
 
 .wallpaper-preview-soon {
-    background: repeating-linear-gradient(#c0c0c0 0px 1px, #dfdfdf 3px 4px);
+    background-color: #c0c0c0;
 }
 
 .wallpaper-preview-image {

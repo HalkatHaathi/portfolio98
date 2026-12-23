@@ -28,7 +28,7 @@ import Signal from "../components/Portfolio/Projects/Signal";
 import { FaRegCopyright } from "react-icons/fa";
 
 // react router dom
-import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Link, useLocation } from "react-router-dom";
 
 // recoil
 import { useRecoilState } from "recoil";
@@ -37,6 +37,9 @@ import { programAtom } from "../atoms/programatom";
 import { windowAtomFullscreen } from "../atoms/watom";
 import { pwMinimizeAtom } from "../atoms/minimizeatom";
 import Language_model from "../components/Portfolio/Projects/Language_model";
+
+// a new key for every page, so each one fades in instead of snapping into place
+const FadeOnRoute = (props) => <div key={useLocation().pathname} {...props} />;
 
 const PortfolioPage = () => {
   const [showcaseActive, setShowcaseActive] = useRecoilState(portfolioAtom);
@@ -104,7 +107,7 @@ const PortfolioPage = () => {
           </div>
         </div>
 
-        <div className="flex-1 min-h-0 w-full flex flex-col lg:grid lg:grid-cols-4 overflow-hidden">
+        <FadeOnRoute className="page-fade flex-1 min-h-0 w-full flex flex-col lg:grid lg:grid-cols-4 overflow-hidden">
           {/* Navigation for mobile */}
           <div className="lg:hidden w-full px-4 py-6">
             <div className="flex flex-row items-start justify-between mb-4">
@@ -192,7 +195,7 @@ const PortfolioPage = () => {
               <Route path="*" element={<PortfolioHome />} />
             </Routes>
           </div>
-        </div>
+        </FadeOnRoute>
         <div className="shrink-0 w-full py-[2px] px-0 bg-[#BFBFBF] h-fit flex items-center justify-between shadow-[0px_-2px_0px_rgba(255,255,255)]">
           <div className="flex flex-row justify-start items-center px-4 gap-x-2">
             <FaRegCopyright size={12} />
