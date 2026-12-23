@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { stepFan, fanFrame } from "../utils/fanSpeed";
 import { drawClock } from "../utils/sevenSeg";
 import { createRoomAudio } from "../utils/roomAudio";
+import { POWERED, drawScreen, press, showing } from "../utils/power";
 import RubiksCube from "./RubiksCube";
 import GameBoy from "./GameBoy";
 import RadioSet from "./RadioSet";
@@ -68,6 +69,15 @@ const DESK_CUBE = { kind: "cube", box: [0.478, 0.565, 0.506, 0.607] };
 // the Game Boy on the chair: what you can click, and the four corners of its screen
 // shortcut: windows narrower than about 16:9 crop the chair out of view, a phone layout needs its own way in
 const GAMEBOY_BOX = [0.861, 0.913, 0.914, 0.977];
+// switches and lamps on the desk hardware, as fractions of the frame (measured on the render)
+const POWER_BUTTONS = [
+  ["ups", "UPS: computer on / off", [0.335, 0.809, 0.386, 0.908]],
+  ["pc", "Computer on / off", [0.521, 0.698, 0.589, 0.917]],
+  ["restart", "Restart", [0.554, 0.865, 0.569, 0.902]], // on top of the tower's own button
+  ["mon", "Monitor on / off", [0.405, 0.548, 0.49, 0.574]],
+];
+// the pictures have these lit; [x, y, what keeps it lit]
+const LEDS = [[0.479, 0.5608, (p) => p.ups && p.mon], [0.3454, 0.8444, (p) => p.ups], [0.3517, 0.8444, (p) => p.ups]];
 const GAMEBOY_SCREEN = "polygon(88.03% 92.3%, 90.24% 93.19%, 89.56% 94.89%, 87.33% 93.87%)";
 
 // ?hour=13 previews another time of day
@@ -220,6 +230,17 @@ export default function Room({ onEnter }) {
       setClosed(dir === "close");
       audio.current?.curtains(dir === "close");
     });
+  };
+  const power = useRef({ ...POWERED });
+  const tubeState = useRef({ lit: true, at: -Infinity }); // when the picture last came or went
+  const pushPower = (what) => {
+    const before = power.current;
+    const next = press(before, what, performance.now());
+    power.current = next;
+    audio.current?.fanKey(); // the switch's clack, dead or not
+    // the thunk and whine belong to the set coming alive: a restart gets its own when the BIOS appears
+    if ((next.pc && !before.pc) || (next.mon && !before.mon && next.ups)) audio.current?.powerOn();
+    audio.current?.setTube(next.ups && next.mon);
   };
   const toggle = () => {
     sim.current.lampOn = !sim.current.lampOn;
@@ -411,7 +432,31 @@ export default function Room({ onEnter }) {
         setReady(true);
       }
       g.clearRect(0, 0, W, H);
-      if (!zoomRef.current) drawCrt(g, hot.screen.map(([x, y]) => ({ x: x * W, y: y * H })), now);
+      const quad = hot.screen.map(([x, y]) => ({ x: x * W, y: y * H }));
+      const p = power.current;
+      const view = showing(p, now);
+      const on = view === "boot" || view === "desktop" || view === "shutdown";
+      const t = tubeState.current;
+      if (t.lit !== on) Object.assign(t, { lit: on, at: still ? -Infinity : now });
+      if (!zoomRef.current) {
+        const [xa, xb, ya, yb] = [Math.min(...quad.map((q) => q.x)), Math.max(...quad.map((q) => q.x)), Math.min(...quad.map((q) => q.y)), Math.max(...quad.map((q) => q.y))];
+        g.save();
+        g.beginPath();
+        quad.forEach((q, i) => (i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)));
+        g.clip();
+        drawScreen(g, { x: xa, y: ya, w: xb - xa, h: yb - ya }, view, now - t.at, p, now);
+        g.restore();
+        if (on) drawCrt(g, quad, now);
+      }
+      const dot = (x, y, r, color) => {
+        g.fillStyle = color;
+        g.beginPath();
+        g.arc(x * W, y * H, r, 0, Math.PI * 2);
+        g.fill();
+      };
+      LEDS.forEach(([x, y, lit]) => !lit(p) && dot(x, y, 5.5, "rgba(62,66,52,0.96)"));
+      if (p.ups && p.pc) dot(0.573, 0.882, 3, "#8dff9a"); // the tower's own lamp, flickering with the disk while booting
+      if ((view === "boot" || view === "shutdown") && Math.floor(now / 90) % 3) dot(0.573, 0.862, 3, "#ffb340");
       if (hot.clock) drawClock(g, hot.clock.map(([x, y]) => ({ x: x * W, y: y * H })), new Date(), clockLit.current);
     };
     raf = requestAnimationFrame(loop);
@@ -458,6 +503,7 @@ export default function Room({ onEnter }) {
   };
 
   const enter = () => {
+    if (showing(power.current, performance.now()) !== "desktop") return; // a dead or booting screen has nothing to look into
     audio.current?.powerOn();
     audio.current?.setNear(true);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return onEnter();
@@ -620,6 +666,16 @@ export default function Room({ onEnter }) {
               style={{ left: pct(Math.min(...xs)), top: pct(Math.min(...ys)), width: pct(Math.max(...xs) - Math.min(...xs)), height: pct(Math.max(...ys) - Math.min(...ys)) }}
               onClick={(e) => { e.currentTarget.blur(); enter(); }}
             />
+            {POWER_BUTTONS.map(([what, label, [x0, y0, x1, y1]]) => (
+              <button
+                key={what}
+                aria-label={label}
+                title={label}
+                className={`absolute cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-200 ${zoom ? "invisible" : ""}`}
+                style={{ left: pct(x0), top: pct(y0), width: pct(x1 - x0), height: pct(y1 - y0) }}
+                onClick={(e) => { if (e.detail) e.currentTarget.blur(); pushPower(what); }}
+              />
+            ))}
             {curtain && (
               <button
                 aria-label={closed ? "Open the curtains" : "Close the curtains"}

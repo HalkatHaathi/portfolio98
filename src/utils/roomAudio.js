@@ -38,7 +38,8 @@ export function createRoomAudio(ctx) {
   };
 
   // the old tube: mains hum, a faint flyback whine and sparse static crackle
-  const tube = gain(0.14);
+  const tubePower = gain(1); // silent when the set is off
+  const tube = gain(0.14, tubePower);
   tone("sine", 100, gain(0.035, tube));
   tone("sine", 200, gain(0.012, tube));
   tone("sine", 15600, gain(0.0015, tube));
@@ -107,6 +108,9 @@ export function createRoomAudio(ctx) {
     setNear(near) {
       radioGain.gain.setTargetAtTime(near ? 0.1 : 0.22, ctx.currentTime, 0.4);
       tube.gain.setTargetAtTime(near ? 0.36 : 0.14, ctx.currentTime, 0.4);
+    },
+    setTube(on) {
+      tubePower.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.1);
     },
     setMuted(muted) {
       master.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, 0.03);
