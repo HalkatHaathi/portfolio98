@@ -49,6 +49,15 @@ function drawCrt(g, quad, t) {
 
 // things worth finding; the corner counter goes up the first time each is used
 // the Rubik's cube on the desk; kept here because hotspots.json is rewritten by every render
+// start a picture (if it has not been started) and resolve once it is in, or has failed
+const load = (im, url) =>
+  new Promise((done) => {
+    if (!im.getAttribute("src")) im.src = url;
+    if (im.complete) return done();
+    im.addEventListener("load", done, { once: true });
+    im.addEventListener("error", done, { once: true });
+  });
+
 const DESK_CUBE = { kind: "cube", box: [0.478, 0.565, 0.506, 0.607] };
 // the Game Boy on the chair: what you can click, and the four corners of its screen
 // shortcut: windows narrower than about 16:9 crop the chair out of view, a phone layout needs its own way in
@@ -196,11 +205,15 @@ export default function Room({ onEnter }) {
 
   const toggleCurtains = () => {
     const c = cur.current;
-    if (!c.frames || c.anim) return; // sprites still loading, or already moving
+    if (!c.frames || c.anim || c.waiting) return; // nothing to move yet, or already moving
     const dir = c.state === "open" ? "close" : "open";
-    c.anim = { dir, t0: performance.now() };
-    setClosed(dir === "close");
-    audio.current?.curtains(dir === "close");
+    c.waiting = true; // pressed before the cloth has downloaded: move as soon as it has
+    Promise.all(c.frames[dir].map((im, i) => load(im, c.url(dir, i)))).then(() => {
+      c.waiting = false;
+      c.anim = { dir, t0: performance.now() };
+      setClosed(dir === "close");
+      audio.current?.curtains(dir === "close");
+    });
   };
   const toggle = () => {
     sim.current.lampOn = !sim.current.lampOn;
@@ -209,12 +222,8 @@ export default function Room({ onEnter }) {
   };
 
   const tilt = hot && nearest(hot.tilts, angle);
+  const dark = daylight(hourNow()).night > 0;
   const curtain = hot?.tilts.find((t) => t.curtain)?.curtain;
-
-  // fetch the other angles early so tilting does not flash
-  useEffect(() => {
-    hot?.tilts.forEach((t) => ["on", "off"].forEach((k) => ["", "_closed", "_night"].forEach((c) => { new Image().src = `/room/${k}_${t.angle}${c}.jpg`; })));
-  }, [hot]);
 
   useEffect(() => {
     if (!hot) return undefined;
@@ -225,13 +234,10 @@ export default function Room({ onEnter }) {
         const url = (kind, i) => `/room/curtain/${kind}_${String(i).padStart(2, "0")}.webp`;
         const mk = (kind) => Array.from({ length: meta[kind].length }, () => new Image());
         c.meta = meta;
+        c.url = url;
         c.frames = { close: mk("close"), open: mk("open") };
-        // the resting open pose is needed first; the animation frames can follow it
-        const rest = c.frames.open[meta.open.length - 1];
-        const rest0 = () => ["close", "open"].forEach((kind) => c.frames[kind].forEach((im, i) => { if (im !== rest) im.src = url(kind, i); }));
-        rest.onload = rest0;
-        rest.onerror = rest0;
-        rest.src = url("open", meta.open.length - 1);
+        // only the resting open pose up front; the moving frames wait their turn behind the room itself
+        c.frames.open[meta.open.length - 1].src = url("open", meta.open.length - 1);
         setCurBox(meta.box);
       })
       .catch(() => {}); // no curtain renders: the room just has no moving curtains
@@ -241,9 +247,38 @@ export default function Room({ onEnter }) {
   // a black cover until the pictures are in and lit for the hour: they are rendered at dusk and arrive one by one
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    const t = setTimeout(() => setReady(true), 10000); // a picture that never comes must not leave the room black
+    const t = setTimeout(() => setReady(true), 30000); // a picture that never comes must not leave the room black
     return () => clearTimeout(t);
   }, []);
+
+  // once the room is up, fetch what the visitor may ask for next, a few at a time and the likeliest first
+  useEffect(() => {
+    if (!ready || !hot) return undefined;
+    const c = cur.current;
+    const night = daylight(hourNow()).night > 0;
+    const still = (t, lamp, sfx) => `/room/${lamp}_${t.angle}${sfx}.jpg`;
+    const [rest, ...others] = [...hot.tilts].sort((a, b) => Math.abs(a.angle) - Math.abs(b.angle));
+    const lit = night ? ["", "_night", "_closed"] : ["", "_closed"];
+    const queue = [
+      // the lamp switch
+      ...lit.flatMap((sfx) => [still(rest, "off", sfx), `/room/fan_off${sfx}.webp`]),
+      // the curtains
+      `/room/fan_on_closed.webp`,
+      ...(c.frames ? ["close", "open"].flatMap((kind) => c.frames[kind].map((im, i) => [c.url(kind, i), im])) : []),
+      // tilting the lamp
+      ...others.flatMap((t) => ["on", "off"].flatMap((lamp) => lit.map((sfx) => still(t, lamp, sfx)))),
+    ];
+    let stop = false;
+    const next = () => {
+      if (stop || !queue.length) return;
+      const [url, im = new Image()] = [queue.shift()].flat();
+      load(im, url).then(next);
+    };
+    for (let i = 0; i < 3; i++) next();
+    return () => {
+      stop = true;
+    };
+  }, [ready, hot]);
 
   useEffect(() => {
     if (!hot) return undefined;
@@ -251,23 +286,26 @@ export default function Room({ onEnter }) {
     const c = cur.current;
     const g = canvasRef.current.getContext("2d");
     const fg = fanCanvas.current.getContext("2d");
-    const sheets = Object.fromEntries(["on", "off"].flatMap((k) => ["", "_closed", "_night"].map((sfx) => [k + sfx, Object.assign(new Image(), { src: `/room/fan_${k}${sfx}.webp` })])));
+    const sheets = Object.fromEntries(["on", "off"].flatMap((k) => ["", "_closed", "_night"].map((sfx) => [k + sfx, new Image()])));
+    // a sheet is only fetched once its light is actually in the room
+    const need = (name) => {
+      if (!sheets[name].getAttribute("src")) sheets[name].src = `/room/fan_${name}.webp`;
+      return sheets[name];
+    };
     const drawFan = () => {
       const lamp = s.lampOn ? "on" : "off";
-      const sheet = sheets[lamp];
-      if (!hot.fan || !sheet.naturalWidth) return;
+      if (!hot.fan) return;
       // the fan is lit by both stills' light, crossfaded by how shut the curtains are, so it changes smoothly with the room
       const k = s.fanK || 0;
       const n = s.night || 0;
       // until the night sheet has loaded, the drawn-curtain one stands in underneath it
       const haveNight = sheets[lamp + "_night"].naturalWidth > 0;
       const passes = (n >= 0.999 && haveNight ? [["_night", 1]] : [["", k >= 0.999 ? 0 : 1], ["_closed", k], ["_night", n]])
-        .map(([sfx, alpha]) => [sheets[lamp + sfx], alpha])
-        .filter(([sh, alpha]) => alpha > 0.001 && sh.naturalWidth);
+        .filter(([, alpha]) => alpha > 0.001)
+        .map(([sfx, alpha]) => [need(lamp + sfx), alpha])
+        .filter(([sh]) => sh.naturalWidth);
       const { rect, frames, cols } = hot.fan;
       const [x, y, w, h] = [rect[0] * W, rect[1] * H, (rect[2] - rect[0]) * W, (rect[3] - rect[1]) * H];
-      const tw = sheet.naturalWidth / cols;
-      const th = sheet.naturalHeight / (frames / cols);
       const now = fanFrame(fan.current.turn, frames);
       // blend the next frame in by the fraction of a frame turned, so slow blades glide instead of ticking
       const exact = fan.current.turn * 3 * frames;
@@ -275,6 +313,8 @@ export default function Room({ onEnter }) {
       // at speed, ghost the previous frames over the current one as motion blur
       const ghosts = fan.current.rps > 1.2 ? [[0, 1], [3, 0.45], [6, 0.3]] : [[0, 1], [-1, mix]];
       passes.forEach(([sh, scale]) => ghosts.forEach(([back, a]) => {
+        const tw = sh.naturalWidth / cols;
+        const th = sh.naturalHeight / (frames / cols);
         const f = (now - back + frames * 3) % frames;
         fg.globalAlpha = a * scale;
         // sample 1px inside the cell so its neighbours do not bleed in as thin lines
@@ -328,7 +368,7 @@ export default function Room({ onEnter }) {
     const loaded = () =>
       c.drawn &&
       [openImg, closedImg, nightImg].every((r) => r.current?.complete) &&
-      [skyMask, ...["", "_closed", "_night"].map((sfx) => sheets[(s.lampOn ? "on" : "off") + sfx])].every((im) => im.complete);
+      [skyMask, ...Object.values(sheets).filter((im) => im.getAttribute("src"))].every((im) => im.complete);
     let raf;
     let prev = performance.now();
     let pending = 0;
@@ -471,13 +511,13 @@ export default function Room({ onEnter }) {
             {/* the same room lit as if the curtains were drawn, faded in as the cloth slides across */}
             <img
               ref={closedImg}
-              src={`/room/${lampOn ? "on" : "off"}_${tilt.angle}_closed.jpg`}
+              src={ready || dark ? `/room/${lampOn ? "on" : "off"}_${tilt.angle}_closed.jpg` : undefined}
               alt=""
               className="absolute inset-0 w-full h-full"
               style={{ opacity: 0 }}
               draggable={false}
             />
-            <img ref={nightImg} src={`/room/${lampOn ? "on" : "off"}_${tilt.angle}_night.jpg`} alt="" className="absolute inset-0 w-full h-full" style={{ opacity: 0 }} draggable={false} />
+            <img ref={nightImg} src={ready || dark ? `/room/${lampOn ? "on" : "off"}_${tilt.angle}_night.jpg` : undefined} alt="" className="absolute inset-0 w-full h-full" style={{ opacity: 0 }} draggable={false} />
             {zbox && (
               // a hole where the glass is: the crop's screen never lines up exactly with the still's, and fading one over the other ghosted
               <div className="absolute inset-0" style={{ opacity: zoom ? 1 : 0, transition: "opacity 0.9s ease-in", clipPath: hole }}>
@@ -485,7 +525,7 @@ export default function Room({ onEnter }) {
                   <img
                     key={c}
                     ref={{ _closed: zoomClosed, _night: zoomNight }[c]}
-                    src={`/room/zoom_${lampOn ? "on" : "off"}${c}.webp`}
+                    src={ready || dark ? `/room/zoom_${lampOn ? "on" : "off"}${c}.webp` : undefined}
                     alt=""
                     className="absolute"
                     style={{ left: pct(zbox[0]), top: pct(zbox[1]), width: pct(zbox[2]), height: pct(zbox[3]), opacity: c ? 0 : 1 }}
@@ -675,7 +715,9 @@ export default function Room({ onEnter }) {
         </div>
       )}
       {/* under the buttons that follow, so skipping never has to wait */}
-      <div className="absolute inset-0 bg-black pointer-events-none" style={{ opacity: ready ? 0 : 1, transition: "opacity 0.5s ease-out" }} />
+      <div aria-hidden={ready} className="absolute inset-0 flex items-center justify-center bg-black text-sm text-amber-100/60 pointer-events-none" style={{ opacity: ready ? 0 : 1, transition: "opacity 0.5s ease-out" }}>
+        loading the room…
+      </div>
       <button
         className="absolute top-4 right-4 text-amber-100/70 text-sm border border-amber-100/30 px-3 py-1 hover:bg-amber-100/10"
         onClick={onEnter}
