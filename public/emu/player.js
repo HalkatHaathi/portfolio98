@@ -21,32 +21,88 @@ const run = async (store, mode, fn) => {
 // proper names by the cartridge's game code; anything else goes by its file name
 const TITLES = { BZME: "The Legend of Zelda: The Minish Cap", AX4P: "Super Mario Advance 4", BPEE: "Pokémon Emerald" };
 
-async function library() {
-  const names = await run("games", "readonly", (s) => s.getAllKeys());
-  $("list").replaceChildren(...await Promise.all(names.map(async (name) => {
-    const li = document.createElement("li");
-    const play = document.createElement("button");
-    play.className = "play";
-    play.onclick = () => run("games", "readonly", (s) => s.get(name)).then(start).catch(fail("Could not open the game"));
-    // the picture is the game's own screen from last time, kept only in this browser
-    const file = await run("games", "readonly", (s) => s.get(name));
-    const shot = await run("states", "readonly", (s) => s.get(`thumb:${name}`));
-    const picture = document.createElement(shot ? "img" : "span");
-    picture.className = "shot";
-    if (shot) Object.assign(picture, { src: URL.createObjectURL(shot), alt: "" });
-    else picture.textContent = "no picture yet";
-    const title = TITLES[await file.slice(0xac, 0xb0).text()] ?? name.replace(/\.[^.]+$/, "");
-    play.append(picture, Object.assign(document.createElement("span"), { textContent: title }));
-    const remove = Object.assign(document.createElement("button"), { textContent: "remove" });
-    remove.setAttribute("aria-label", `Remove ${title}`);
-    remove.onclick = () => {
-      if (!confirm(`Remove ${title} from this list? Its saves are kept.`)) return;
-      run("games", "readwrite", (s) => s.delete(name)).then(() => run("states", "readwrite", (s) => s.delete(`thumb:${name}`))).then(library).catch(fail("Could not remove it"));
-    };
-    li.append(play, remove);
-    return li;
-  })));
+// the row of covers, looping like a console's home screen: {title, art, open(), remove?()}
+let shelf = [];
+let picked = 0;
+
+function choose(i) {
+  const n = shelf.length;
+  if (!n) return;
+  picked = ((i % n) + n) % n;
+  const focused = $("list").contains(document.activeElement);
+  shelf.forEach((g, j) => {
+    // how many places right of the middle, going whichever way round is shorter
+    const off = ((j - picked + n + Math.floor((n - 1) / 2)) % n) - Math.floor((n - 1) / 2);
+    g.card.style.setProperty("--off", off);
+    g.card.classList.toggle("picked", off === 0);
+    g.card.style.visibility = Math.abs(off) > 1 ? "hidden" : "visible";
+    g.card.tabIndex = off === 0 ? 0 : -1;
+  });
+  if (focused) shelf[picked].card.focus();
+  $("remove").hidden = !shelf[picked].remove;
 }
+const play = () => Promise.resolve(shelf[picked]?.open()).catch(fail("Could not open the game"));
+
+// games that ship with the site: public/games/games.json
+async function bundled() {
+  const res = await fetch("/games/games.json");
+  if (!res.ok) throw new Error(res.status);
+  return (await res.json()).map(({ file, art, title }) => ({
+    title,
+    art: art && `/games/${encodeURIComponent(art)}`,
+    async open() {
+      const rom = await fetch(`/games/${encodeURIComponent(file)}`);
+      if (!rom.ok) throw new Error(`${file}: ${rom.status}`);
+      start(new File([await rom.blob()], file));
+    },
+  }));
+}
+
+// the visitor's own, kept in their browser
+async function added() {
+  const names = await run("games", "readonly", (s) => s.getAllKeys());
+  return Promise.all(names.map(async (name) => {
+    const file = await run("games", "readonly", (s) => s.get(name));
+    // the picture is the game's own screen from last time
+    const shot = await run("states", "readonly", (s) => s.get(`thumb:${name}`));
+    const title = TITLES[await file.slice(0xac, 0xb0).text()] ?? name.replace(/\.[^.]+$/, "");
+    return {
+      title,
+      art: shot && URL.createObjectURL(shot),
+      open: () => start(file),
+      remove() {
+        if (!confirm(`Remove ${title} from this list? Its saves are kept.`)) return;
+        run("games", "readwrite", (s) => s.delete(name)).then(() => run("states", "readwrite", (s) => s.delete(`thumb:${name}`))).then(library).catch(fail("Could not remove it"));
+      },
+    };
+  }));
+}
+
+async function library() {
+  // either list failing must not hide the other
+  const [ours, theirs] = await Promise.all([
+    bundled().catch((e) => (fail("Could not load the site's games")(e), [])),
+    added().catch((e) => (fail("Saving is not available in this browser")(e), [])),
+  ]);
+  shelf = [...ours, ...theirs];
+  $("list").replaceChildren(...shelf.map((g, i) => {
+    const card = Object.assign(document.createElement("button"), { className: "card" });
+    const cover = document.createElement(g.art ? "img" : "span");
+    cover.className = "cover";
+    if (g.art) Object.assign(cover, { src: g.art, alt: "" });
+    else cover.textContent = "no picture yet";
+    card.append(cover, Object.assign(document.createElement("span"), { className: "name", textContent: g.title }));
+    card.onclick = () => (i === picked ? play() : choose(i));
+    g.card = card;
+    return card;
+  }));
+  $("shelf").hidden = !shelf.length;
+  choose(picked);
+}
+
+$("prev").onclick = () => choose(picked - 1);
+$("next").onclick = () => choose(picked + 1);
+$("remove").onclick = () => shelf[picked]?.remove?.();
 
 $("file").onchange = async () => {
   const file = $("file").files[0];
@@ -91,6 +147,7 @@ function start(file) {
 
 // the room listens for Escape, but key presses in this frame never reach it
 addEventListener("keydown", (e) => {
+  if (!game && $("library").style.display !== "none" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) choose(picked + (e.key === "ArrowLeft" ? -1 : 1));
   if (e.key === "Escape" && window.parent !== window) window.parent.dispatchEvent(new window.parent.KeyboardEvent("keydown", { key: "Escape" }));
 });
 
@@ -99,6 +156,11 @@ let game = null; // name of the game once it is running
 window.gameboy = {
   press(button, down) {
     if (game) window.EJS_emulator.gameManager.simulateInput(0, button, down ? 1 : 0);
+    else if (down && $("library").style.display !== "none") {
+      // on the menu the Game Boy's own buttons pick and play (libretro: left 6, right 7, A 8, start 3)
+      if (button === 6 || button === 7) choose(picked + (button === 6 ? -1 : 1));
+      else if (button === 8 || button === 3) play();
+    }
   },
   // three save states per game, kept across visits
   async state(n, saving) {
@@ -121,4 +183,4 @@ window.gameboy = {
   games: () => location.reload(),
 };
 
-library().catch(fail("Saving is not available in this browser"));
+library();

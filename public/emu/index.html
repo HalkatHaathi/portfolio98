@@ -11,10 +11,18 @@
   button:hover, label.add:hover { background: #29331f; }
   :focus-visible, label.add:focus-within { outline: 2px solid #c8e09a; }
   #library { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px; overflow: auto; height: 100%; box-sizing: border-box; }
-  #list { list-style: none; margin: 0; padding: 0; width: min(100%, 420px); }
-  #list li { display: flex; gap: 6px; margin-bottom: 6px; }
-  .play { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left; }
-  .shot { width: 72px; height: 48px; flex: none; image-rendering: pixelated; background: #0b0d0a; font-size: 9px; display: flex; align-items: center; justify-content: center; text-align: center; opacity: 0.9; }
+  #shelf { width: 100%; flex: none; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px; }
+  #shelf[hidden], #remove[hidden] { display: none; }
+  #list { position: relative; overflow: hidden; height: calc(min(46vw, 320px) * 2 / 3 + 56px); }
+  .card { position: absolute; top: 4px; left: 50%; width: min(46vw, 320px); margin-left: calc(min(46vw, 320px) / -2); padding: 0; background: none; border: 0; display: flex; flex-direction: column; gap: 6px; align-items: center;
+    transform: translateX(calc(var(--off, 0) * 82%)) scale(0.62); opacity: 0.45; z-index: 0; transition: transform 0.25s ease-out, opacity 0.25s ease-out; }
+  .card:hover { background: none; opacity: 0.7; }
+  .card.picked, .card.picked:hover { transform: none; opacity: 1; z-index: 1; }
+  .cover { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; image-rendering: pixelated; border: 2px solid #5b6b47; border-radius: 6px; box-sizing: border-box; background: #1b2117; display: flex; align-items: center; justify-content: center; font-size: 11px; }
+  .picked .cover { border-color: #c8e09a; box-shadow: 0 0 14px rgba(200, 224, 154, 0.35); }
+  .name { visibility: hidden; font-size: 13px; line-height: 1.25; text-align: center; }
+  .picked .name { visibility: visible; }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
   h1 { margin: 4px 0; font-size: 20px; }
   p { font-size: 11px; max-width: 420px; text-align: center; opacity: 0.7; margin: 0; }
   .sr { position: absolute; width: 1px; height: 1px; opacity: 0; }
@@ -27,8 +35,13 @@
 <body>
 <main id="library">
   <h1>GAMES</h1>
+  <div id="shelf" hidden>
+    <button id="prev" type="button" aria-label="Previous game">◀</button>
+    <div id="list"></div>
+    <button id="next" type="button" aria-label="Next game">▶</button>
+  </div>
+  <button id="remove" type="button" hidden>remove</button>
   <label class="add">Add a game file (.gba, .gb, .gbc)<input class="sr" id="file" type="file" accept=".gba,.gb,.gbc,.zip,.7z"></label>
-  <ul id="list"></ul>
   <p>Nothing is uploaded: your game and saves stay in this browser on this device. Use games you have the right to play.</p>
   <p id="error" role="alert"></p>
 </main>
