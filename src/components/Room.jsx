@@ -231,6 +231,7 @@ export default function Room({ onEnter }) {
     });
   };
   const power = useRef({ ...POWERED });
+  const live = useRef(null); // the running desktop inside the glass
   const glass = useRef(null); // the zoomed-in screen's own pane of glass
   const tubeState = useRef({ lit: true, at: -Infinity }); // when the picture last came or went
   const pushPower = (what) => {
@@ -750,18 +751,18 @@ export default function Room({ onEnter }) {
             style={{
               ...boxPx(tube),
               clipPath: `path("${tubePath(tube.w, tube.h)}")`,
-              // the desktop's own colour in the bulge, so the picture reaches the glass's edge without its corners being cut off
-              background: "#008080",
             }}
           >
-            <iframe
-              title="Portfolio desktop"
-              src="/?desktop"
-              onLoad={(e) => { e.currentTarget.style.opacity = 1; }}
-              // same size as blender/desktop.png, so it dissolves over the picture of itself; the delay lets the desktop mount
-              // the desktop page is see-through, so without a colour of its own the picture behind ghosts through closed windows
-              style={{ background: "#008080", opacity: 0, transition: "opacity 0.8s ease-in-out 0.6s", width: 1168, height: 900, border: 0, transformOrigin: "0 0", transform: `scale(${(tube.w * (1 - 2 * BOW)) / 1168}, ${(tube.h - 2 * tube.w * BOW) / 900})`, position: "absolute", left: tube.w * BOW, top: tube.w * BOW }}
-            />
+            {/* teal in the bulge, so the picture reaches the glass's edge without its corners being cut off */}
+            <div ref={live} className="absolute inset-0" style={{ background: "#008080", opacity: 0, transition: "opacity 0.6s ease-in-out 0.6s" }}>
+              <iframe
+                title="Portfolio desktop"
+                src="/?desktop"
+                onLoad={() => { live.current.style.opacity = 1; }}
+                // same size as blender/desktop.png, so it dissolves over the picture of itself; the delay lets the desktop mount
+                style={{ width: 1168, height: 900, border: 0, transformOrigin: "0 0", transform: `scale(${(tube.w * (1 - 2 * BOW)) / 1168}, ${(tube.h - 2 * tube.w * BOW) / 900})`, position: "absolute", left: tube.w * BOW, top: tube.w * BOW }}
+              />
+            </div>
             {/* drawn here at the screen's own pixels: lines scaled down inside the frame showed as wide bands */}
             <div className="crt-screen" style={{ position: "absolute" }} aria-hidden="true" />
             <div

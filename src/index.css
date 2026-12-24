@@ -36,9 +36,9 @@ body {
 }
 .app-fade::after { content: ''; position: fixed; inset: 0; z-index: 100000; background: #008080; pointer-events: none; animation: appFade 0.8s ease-out forwards; }
 .crt-screen { position: fixed; inset: 0; z-index: 99999; pointer-events: none; background: repeating-linear-gradient(rgba(0, 0, 0, 0.1) 0px 1px, transparent 3px 4px); animation: lines 0.066666666s linear infinite; }
-.page-fade { animation: pageFade 0.45s ease-out; }
-@keyframes pageFade { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .crt-screen, .page-fade { animation: none; } }
+.page-repaint { position: absolute; inset: 26px 0 0 0; z-index: 30; background: #fff; pointer-events: none; clip-path: inset(100% 0 0 0); animation: pageRepaint 0.55s steps(5, jump-end) 0.12s backwards; }
+@keyframes pageRepaint { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(100% 0 0 0); } }
+@media (prefers-reduced-motion: reduce) { .crt-screen, .page-repaint { animation: none; } }
 @keyframes appFade { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
 @keyframes roomPowerOn { from { opacity: 0; filter: brightness(3); } to { opacity: 1; filter: none; } }
 /* the Game Boy's old reflective screen warming up, then the set coming up to the eye from the chair */
