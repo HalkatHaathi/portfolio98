@@ -18,20 +18,34 @@ const run = async (store, mode, fn) => {
   });
 };
 
+// proper names by the cartridge's game code; anything else goes by its file name
+const TITLES = { BZME: "The Legend of Zelda: The Minish Cap", AX4P: "Super Mario Advance 4", BPEE: "Pokémon Emerald" };
+
 async function library() {
   const names = await run("games", "readonly", (s) => s.getAllKeys());
-  $("list").replaceChildren(...names.map((name) => {
+  $("list").replaceChildren(...await Promise.all(names.map(async (name) => {
     const li = document.createElement("li");
-    const play = Object.assign(document.createElement("button"), { textContent: `▶ ${name}` });
+    const play = document.createElement("button");
+    play.className = "play";
     play.onclick = () => run("games", "readonly", (s) => s.get(name)).then(start).catch(fail("Could not open the game"));
+    // the picture is the game's own screen from last time, kept only in this browser
+    const file = await run("games", "readonly", (s) => s.get(name));
+    const shot = await run("states", "readonly", (s) => s.get(`thumb:${name}`));
+    const picture = document.createElement(shot ? "img" : "span");
+    picture.className = "shot";
+    if (shot) Object.assign(picture, { src: URL.createObjectURL(shot), alt: "" });
+    else picture.textContent = "no picture yet";
+    const title = TITLES[await file.slice(0xac, 0xb0).text()] ?? name.replace(/\.[^.]+$/, "");
+    play.append(picture, Object.assign(document.createElement("span"), { textContent: title }));
     const remove = Object.assign(document.createElement("button"), { textContent: "remove" });
-    remove.setAttribute("aria-label", `Remove ${name}`);
+    remove.setAttribute("aria-label", `Remove ${title}`);
     remove.onclick = () => {
-      if (confirm(`Remove ${name} from this list? Its saves are kept.`)) run("games", "readwrite", (s) => s.delete(name)).then(library).catch(fail("Could not remove it"));
+      if (!confirm(`Remove ${title} from this list? Its saves are kept.`)) return;
+      run("games", "readwrite", (s) => s.delete(name)).then(() => run("states", "readwrite", (s) => s.delete(`thumb:${name}`))).then(library).catch(fail("Could not remove it"));
     };
     li.append(play, remove);
     return li;
-  }));
+  })));
 }
 
 $("file").onchange = async () => {
@@ -66,6 +80,12 @@ function start(file) {
     };
     setInterval(flush, 5000);
     addEventListener("pagehide", flush);
+    const snap = async () => {
+      const png = await emu.gameManager.screenshot();
+      // a blank frame compresses to almost nothing: keep the last real picture instead
+      if (png.length > 1500) await run("states", "readwrite", (s) => s.put(new Blob([png], { type: "image/png" }), `thumb:${file.name}`));
+    };
+    setInterval(snap, 10000); // a frame caught mid-fade is replaced by the next one
   });
 }
 
