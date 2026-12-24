@@ -3,6 +3,8 @@ import { stepFan, fanFrame } from "../utils/fanSpeed";
 import { drawClock } from "../utils/sevenSeg";
 import { createRoomAudio } from "../utils/roomAudio";
 import { POWERED, drawScreen, press, showing } from "../utils/power";
+import { BOW, drawGlass, tubePath } from "../utils/tube";
+import StartLogo from "../assets/icons/Desktop/Start.png";
 import RubiksCube from "./RubiksCube";
 import GameBoy from "./GameBoy";
 import RadioSet from "./RadioSet";
@@ -59,16 +61,13 @@ const load = (im, url) =>
     im.addEventListener("error", done, { once: true });
   });
 
-// the outline of an old tube filling a w x h opening: edges bowed out to the bezel, corners pulled in and rounded
-const tubeOutline = (w, h) => {
-  const [b, r] = [w * 0.007, w * 0.026];
-  return `path("M ${r} ${b} Q ${w / 2} ${-b} ${w - r} ${b} Q ${w - b} ${b} ${w - b} ${r} Q ${w + b} ${h / 2} ${w - b} ${h - r} Q ${w - b} ${h - b} ${w - r} ${h - b} Q ${w / 2} ${h + b} ${r} ${h - b} Q ${b} ${h - b} ${b} ${h - r} Q ${-b} ${h / 2} ${b} ${r} Q ${b} ${b} ${r} ${b} Z")`;
-};
-
 const DESK_CUBE = { kind: "cube", box: [0.478, 0.565, 0.506, 0.607] };
 // the Game Boy on the chair: what you can click, and the four corners of its screen
 // shortcut: windows narrower than about 16:9 crop the chair out of view, a phone layout needs its own way in
 const GAMEBOY_BOX = [0.861, 0.913, 0.914, 0.977];
+// the opening in the bezel is a little larger than the flat screen quad the render reports
+const opening = (left, top, w, h) => ({ left: left - w * 0.017, top: top - h * 0.026, w: w * 1.034, h: h * 1.046 });
+
 // switches and lamps on the desk hardware, as fractions of the frame (measured on the render)
 const POWER_BUTTONS = [
   ["ups", "UPS: computer on / off", [0.335, 0.809, 0.386, 0.908]],
@@ -232,6 +231,7 @@ export default function Room({ onEnter }) {
     });
   };
   const power = useRef({ ...POWERED });
+  const glass = useRef(null); // the zoomed-in screen's own pane of glass
   const tubeState = useRef({ lit: true, at: -Infinity }); // when the picture last came or went
   const pushPower = (what) => {
     const before = power.current;
@@ -403,6 +403,7 @@ export default function Room({ onEnter }) {
       look.current.ty = (e.clientY / innerHeight - 0.5) * 2;
     };
     if (!still) addEventListener("pointermove", onMove);
+    const logo = Object.assign(new Image(), { src: StartLogo });
     const skyMask = Object.assign(new Image(), { src: "/room/sky.webp" });
     let shown = false;
     const loaded = () =>
@@ -438,16 +439,19 @@ export default function Room({ onEnter }) {
       const on = view === "boot" || view === "desktop" || view === "shutdown";
       const t = tubeState.current;
       if (t.lit !== on) Object.assign(t, { lit: on, at: still ? -Infinity : now });
+      const [xa, xb, ya, yb] = [Math.min(...quad.map((q) => q.x)), Math.max(...quad.map((q) => q.x)), Math.min(...quad.map((q) => q.y)), Math.max(...quad.map((q) => q.y))];
+      const o = opening(xa, ya, xb - xa, yb - ya);
+      const box = { x: o.left, y: o.top, w: o.w, h: o.h };
       if (!zoomRef.current) {
-        const [xa, xb, ya, yb] = [Math.min(...quad.map((q) => q.x)), Math.max(...quad.map((q) => q.x)), Math.min(...quad.map((q) => q.y)), Math.max(...quad.map((q) => q.y))];
         g.save();
-        g.beginPath();
-        quad.forEach((q, i) => (i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)));
-        g.clip();
-        drawScreen(g, { x: xa, y: ya, w: xb - xa, h: yb - ya }, view, now - t.at, p, now);
-        g.restore();
+        const placed = new Path2D();
+        placed.addPath(new Path2D(tubePath(box.w, box.h)), new DOMMatrix().translate(box.x, box.y));
+        g.clip(placed);
+        drawScreen(g, box, view, now - t.at, p, now, logo);
         if (on) drawCrt(g, quad, now);
+        g.restore();
       }
+      drawGlass(g, box, { off: !on, lamp: s.lampOn, night: s.night, lean: l });
       const dot = (x, y, r, color) => {
         g.fillStyle = color;
         g.beginPath();
@@ -541,7 +545,13 @@ export default function Room({ onEnter }) {
   }, [site]);
 
   const pct = (n) => `${n * 100}%`;
-  const tube = zoom && { left: zoom.box.left - zoom.box.w * 0.017, top: zoom.box.top - zoom.box.h * 0.026, w: zoom.box.w * 1.034, h: zoom.box.h * 1.046 };
+  const tube = zoom && opening(zoom.box.left, zoom.box.top, zoom.box.w, zoom.box.h);
+  useEffect(() => {
+    const cv = glass.current;
+    if (!site || !cv) return;
+    [cv.width, cv.height] = [Math.round(tube.w), Math.round(tube.h)];
+    drawGlass(cv.getContext("2d"), { x: 0, y: 0, w: cv.width, h: cv.height }, { off: false, lamp: sim.current.lampOn, night: daylight(hourNow()).night });
+  }, [site]);
   const xs = hot?.screen.map((c) => c[0]);
   const ys = hot?.screen.map((c) => c[1]);
 
@@ -739,7 +749,9 @@ export default function Room({ onEnter }) {
             className="absolute overflow-hidden"
             style={{
               ...boxPx(tube),
-              clipPath: tubeOutline(tube.w, tube.h),
+              clipPath: `path("${tubePath(tube.w, tube.h)}")`,
+              // the desktop's own colour in the bulge, so the picture reaches the glass's edge without its corners being cut off
+              background: "#008080",
             }}
           >
             <iframe
@@ -748,11 +760,7 @@ export default function Room({ onEnter }) {
               onLoad={(e) => { e.currentTarget.style.opacity = 1; }}
               // same size as blender/desktop.png, so it dissolves over the picture of itself; the delay lets the desktop mount
               // the desktop page is see-through, so without a colour of its own the picture behind ghosts through closed windows
-              style={{ background: "#008080", opacity: 0, transition: "opacity 0.8s ease-in-out 0.6s", width: 1168, height: 900, border: 0, transformOrigin: "0 0", transform: `scale(${tube.w / 1168}, ${tube.h / 900})` }}
-            />
-            <div
-              className="absolute inset-0 pointer-events-none"
-              style={{ background: "linear-gradient(155deg, rgba(255,255,255,0.09), rgba(255,255,255,0.02) 28%, transparent 40%), radial-gradient(ellipse 72% 74% at 50% 50%, transparent 66%, rgba(0,0,0,0.22) 86%, rgba(0,0,0,0.55) 100%)" }}
+              style={{ background: "#008080", opacity: 0, transition: "opacity 0.8s ease-in-out 0.6s", width: 1168, height: 900, border: 0, transformOrigin: "0 0", transform: `scale(${(tube.w * (1 - 2 * BOW)) / 1168}, ${(tube.h - 2 * tube.w * BOW) / 900})`, position: "absolute", left: tube.w * BOW, top: tube.w * BOW }}
             />
             {/* drawn here at the screen's own pixels: lines scaled down inside the frame showed as wide bands */}
             <div className="crt-screen" style={{ position: "absolute" }} aria-hidden="true" />
@@ -761,6 +769,7 @@ export default function Room({ onEnter }) {
               style={{ animation: "roomPowerOn 1.6s ease-in", background: "repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,0,0,.08) 3px)" }}
             />
           </div>
+          <canvas ref={glass} className="absolute pointer-events-none" style={boxPx(tube)} aria-hidden="true" />
           <button className="absolute top-4 left-4 text-amber-100/70 text-sm border border-amber-100/30 px-3 py-1 hover:bg-amber-100/10" onClick={leave}>
             back to the room (esc)
           </button>
