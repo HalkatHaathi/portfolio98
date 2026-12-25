@@ -4,6 +4,7 @@ import { drawClock } from "../utils/sevenSeg";
 import { createRoomAudio } from "../utils/roomAudio";
 import { POWERED, drawScreen, press, showing } from "../utils/power";
 import { BOW, drawGlass, tubePath } from "../utils/tube";
+import Hologram, { embed } from "./Hologram";
 import StartLogo from "../assets/icons/Desktop/Start.png";
 import RubiksCube from "./RubiksCube";
 import GameBoy from "./GameBoy";
@@ -143,7 +144,7 @@ export default function Room({ onEnter }) {
     gbTimer.current = setTimeout(() => setView({ kind: "gameboy" }), 1100); // let the screen light up first
   };
   // a game brings its own sound: the radio and the room go quiet while the Game Boy is up
-  const playing = view?.kind === "gameboy";
+  const playing = view?.kind === "gameboy" || view?.kind === "holo"; // both bring their own sound
   useEffect(() => {
     if (!playing) return undefined;
     const wasOn = radio.current?.on;
@@ -687,6 +688,7 @@ export default function Room({ onEnter }) {
                 onClick={(e) => { if (e.detail) e.currentTarget.blur(); pushPower(what); }}
               />
             ))}
+            {ready && view?.kind !== "holo" && <Hologram hidden={Boolean(zoom)} onOpen={() => setView({ kind: "holo" })} />}
             {curtain && (
               <button
                 aria-label={closed ? "Open the curtains" : "Close the curtains"}
@@ -791,6 +793,9 @@ export default function Room({ onEnter }) {
             <div className="gb-anim" style={{ animation: "gbZoom 0.8s cubic-bezier(0.2, 0.7, 0.2, 1)" }}>
               <GameBoy />
             </div>
+          ) : view.kind === "holo" ? (
+            // the plain player: nothing tinted or laid over it
+            <iframe title="Video" src={embed("autoplay=1")} allow="autoplay; encrypted-media; fullscreen" allowFullScreen className="shadow-2xl" style={{ width: "min(80vw, 960px)", aspectRatio: "16 / 9", border: 0 }} />
           ) : view.kind === "cube" ? (
             <RubiksCube onTurn={() => audio.current?.cube()} />
           ) : view.kind === "note" ? (
