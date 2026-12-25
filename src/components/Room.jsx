@@ -4,7 +4,7 @@ import { drawClock } from "../utils/sevenSeg";
 import { createRoomAudio } from "../utils/roomAudio";
 import { POWERED, drawScreen, press, showing } from "../utils/power";
 import { BOW, drawGlass, tubePath } from "../utils/tube";
-import Hologram, { embed } from "./Hologram";
+import Hologram, { embed, lightHologram } from "./Hologram";
 import StartLogo from "../assets/icons/Desktop/Start.png";
 import RubiksCube from "./RubiksCube";
 import GameBoy from "./GameBoy";
@@ -99,6 +99,7 @@ export default function Room({ onEnter }) {
   const sim = useRef({ lampOn: true });
   const [closed, setClosed] = useState(false); // curtains drawn
   const curtainCanvas = useRef(null);
+  const holo = useRef(null);
   const closedImg = useRef(null);
   const openImg = useRef(null);
   const nightSky = useRef(null);
@@ -385,6 +386,7 @@ export default function Room({ onEnter }) {
       if (openImg.current) openImg.current.style.filter = day ? `saturate(${1 - 0.22 * day}) brightness(${1 + 0.08 * day})` : "";
       // the cloth sprites were lit by the evening sun: dim and cool them
       curtainCanvas.current.style.filter = night ? `brightness(${1 - night * (0.65 - 0.25 * k)}) saturate(${1 - 0.35 * night})` : "";
+      if (holo.current) lightHologram(holo.current, { curtain: k, night, day, lampOn: s.lampOn });
       s.fanK = Math.max(k, night);
       s.night = night;
       s.sun = (1 - k) * (1 - night); // how much of the window's light is in the room, for the dust
@@ -688,7 +690,7 @@ export default function Room({ onEnter }) {
                 onClick={(e) => { if (e.detail) e.currentTarget.blur(); pushPower(what); }}
               />
             ))}
-            {ready && view?.kind !== "holo" && <Hologram hidden={Boolean(zoom)} onOpen={() => setView({ kind: "holo" })} />}
+            {ready && view?.kind !== "holo" && <Hologram root={holo} hidden={Boolean(zoom)} onOpen={() => setView({ kind: "holo" })} />}
             {curtain && (
               <button
                 aria-label={closed ? "Open the curtains" : "Close the curtains"}

@@ -14,6 +14,22 @@ const FEATHER = "linear-gradient(to right, transparent, #000 9%, #000 91%, trans
 const pct = (n) => `${n * 100}%`;
 const box = ([x0, y0, x1, y1]) => ({ position: "absolute", left: pct(x0), top: pct(y0), width: pct(x1 - x0), height: pct(y1 - y0) });
 
+// How the notepad's own colour changes in the renders (public/room/on_0*.jpg), against the golden-hour still with curtains open
+const CLOSED = [0.48, 0.41, 0.35];
+const NIGHT = [0.29, 0.29, 0.3];
+
+// called by the room every frame. curtain: 0 open .. 1 drawn; night, day: see utils/daylight
+export function lightHologram(root, { curtain, night, day, lampOn }) {
+  const mix = (a, b, t) => a + (b - a) * t;
+  const lamp = lampOn ? 1 : 0.95; // the renders barely change this far from the lamp
+  const [r, g, b] = CLOSED.map((c, i) => mix(mix(1 + 0.08 * day, c, curtain), NIGHT[i], night) * lamp);
+  const dark = Math.max(curtain, night);
+  root.querySelector("feColorMatrix").setAttribute("values", `${r} 0 0 0 0  0 ${g} 0 0 0  0 0 ${b} 0 0  0 0 0 1 0`);
+  // its own light shows more in a dark room, and washes out by day
+  root.querySelector("[data-beam]").style.opacity = mix(1 - 0.3 * day, 1, dark) * (0.8 + 0.2 * dark);
+  root.querySelector("[data-spill]").setAttribute("fill-opacity", 0.1 + 0.22 * dark);
+}
+
 // streaks of the beam: [where it reaches on the picture 0-100, width there, strength, seconds per jitter]. The gaps between them are on purpose
 const STREAKS = [
   [0, 3, 0.7, 2.3], [4.5, 1, 0.9, 1.1], [6.5, 4, 0.3, 3.1], [13, 0.8, 0.8, 0.7], [15, 2.5, 0.5, 1.9], // gap
@@ -27,7 +43,7 @@ const MOTES = [[30, 22, 0.7], [62, 38, 0.5], [47, 57, 0.8], [71, 14, 0.4], [40, 
 
 function Beam() {
   return (
-    <svg aria-hidden="true" className="holo-glow pointer-events-none" style={{ ...box([SCREEN[0], SCREEN[3] - 0.004, SCREEN[2], 0.579]), mixBlendMode: "screen", overflow: "visible", filter: "blur(1.1px)" }} viewBox="0 0 100 100" preserveAspectRatio="none">
+    <svg data-beam aria-hidden="true" className="pointer-events-none" style={{ ...box([SCREEN[0], SCREEN[3] - 0.004, SCREEN[2], 0.579]), mixBlendMode: "screen", overflow: "visible", filter: "blur(1.1px)" }} viewBox="0 0 100 100" preserveAspectRatio="none">
       <defs>
         <linearGradient id="holo-beam" x1="0" y1="1" x2="0" y2="0" gradientUnits="objectBoundingBox">
           <stop offset="0" stopColor="#d8ffdd" stopOpacity="0.95" />
@@ -35,6 +51,7 @@ function Beam() {
           <stop offset="1" stopColor="#3cff78" stopOpacity="0.08" />
         </linearGradient>
       </defs>
+      <g className="holo-glow">
       <path d="M2 0H98L54 100H46Z" fill="url(#holo-beam)" opacity="0.08" />
       {STREAKS.map(([x, w, o, t]) => (
         <g key={x} opacity={o}>
@@ -43,6 +60,7 @@ function Beam() {
       ))}
       {[18, 46, 63].map((y) => <rect key={y} className="holo-band" x={50 - 4 - (48 - 4) * (1 - y / 100)} y={y} width={8 + 88 * (1 - y / 100)} height="1.2" fill="#b6ffbf" opacity="0.35" style={{ animationDelay: `-${y / 20}s` }} />)}
       {MOTES.map(([x, y, r]) => <ellipse key={x} className="holo-streak" cx={x} cy={y} rx={r} ry={r * 1.6} fill="#e4ffe7" style={{ animationDuration: `${1 + r * 2}s` }} />)}
+      </g>
     </svg>
   );
 }
@@ -52,6 +70,9 @@ function Disc() {
   return (
     <svg aria-hidden="true" className="pointer-events-none" style={{ ...box(DISC), overflow: "visible", filter: "blur(0.55px) saturate(0.9)" }} viewBox="0 0 100 62" preserveAspectRatio="none">
       <defs>
+        <filter id="holo-lit" x="-30%" y="-30%" width="160%" height="160%" colorInterpolationFilters="sRGB">
+          <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" />
+        </filter>
         {/* warm lamp light from the left, falling off into shade */}
         <linearGradient id="holo-side">
           <stop offset="0" stopColor="#8a755a" /><stop offset="0.16" stopColor="#c4b193" /><stop offset="0.45" stopColor="#7b705f" /><stop offset="0.82" stopColor="#453f36" /><stop offset="1" stopColor="#5b5142" />
@@ -63,6 +84,8 @@ function Disc() {
           <stop offset="0" stopColor="#f2fff0" /><stop offset="0.35" stopColor="#86f59c" /><stop offset="0.8" stopColor="#2f8a49" /><stop offset="1" stopColor="#123c20" />
         </radialGradient>
       </defs>
+      {/* the solid parts take the room's light; its own lamps and lens do not */}
+      <g filter="url(#holo-lit)">
       {/* contact shadow: tight under the base, wide and faint around it */}
       <ellipse cx="55" cy="51" rx="56" ry="13" fill="#140a02" opacity="0.4" style={{ filter: "blur(3px)" }} />
       <ellipse cx="51" cy="52" rx="45" ry="8" fill="#140a02" opacity="0.6" style={{ filter: "blur(1px)" }} />
@@ -75,7 +98,9 @@ function Disc() {
       <ellipse cx="50" cy="33.5" rx="35" ry="10.5" fill="#4a4338" opacity="0.55" />
       {/* a few fat rivets and two status lamps */}
       {[[11, 34], [23, 42], [77, 42], [89, 34]].map(([x, y]) => <g key={x}><ellipse cx={x} cy={y} rx="3" ry="2" fill="#4c4438" /><ellipse cx={x - 0.6} cy={y - 0.6} rx="1.7" ry="1" fill="#e6d5b2" /></g>)}
+      </g>
       {[36, 64].map((x) => <g key={x}><ellipse cx={x} cy="50.5" rx="3.4" ry="2.2" fill="#231e17" /><ellipse className="holo-streak" cx={x} cy="50.5" rx="2" ry="1.3" fill="#8dffa4" style={{ animationDuration: `${x / 24}s`, filter: "drop-shadow(0 0 2px #3dff6e)" }} /></g>)}
+      <g filter="url(#holo-lit)">
       {/* domed turret */}
       <path d="M23 24v7c0 5 12 9 27 9s27-4 27-9v-7z" fill="url(#holo-side)" />
       <ellipse cx="50" cy="24" rx="27" ry="9.5" fill="url(#holo-top)" />
@@ -83,14 +108,15 @@ function Disc() {
       {/* fat collar and a glass dome for a lens */}
       <ellipse cx="50" cy="23" rx="18" ry="6.2" fill="#4b4438" />
       <ellipse cx="50" cy="21.8" rx="15" ry="5" fill="url(#holo-side)" />
+      </g>
       <path className="holo-glow" d="M38 21.5c0-10 24-10 24 0c0 5-24 5-24 0z" fill="url(#holo-lens)" style={{ filter: "drop-shadow(0 0 4px #3dff6e)" }} />
       <ellipse cx="45" cy="17.5" rx="3.4" ry="1.5" fill="#fff" opacity="0.8" />
-      <ellipse className="holo-glow" cx="50" cy="28" rx="36" ry="12" fill="#3cff78" fillOpacity="0.13" style={{ mixBlendMode: "screen", filter: "blur(2px)" }} />
+      <ellipse data-spill className="holo-glow" cx="50" cy="28" rx="36" ry="12" fill="#3cff78" fillOpacity="0.13" style={{ mixBlendMode: "screen", filter: "blur(2px)" }} />
     </svg>
   );
 }
 
-export default function Hologram({ hidden, onOpen }) {
+export default function Hologram({ root, hidden, onOpen }) {
   const frame = useRef(null);
   const [scale, setScale] = useState(0);
   useEffect(() => {
@@ -99,7 +125,7 @@ export default function Hologram({ hidden, onOpen }) {
     return () => watch.disconnect();
   }, []);
   return (
-    <div style={{ visibility: hidden ? "hidden" : "visible" }}>
+    <div ref={root} style={{ visibility: hidden ? "hidden" : "visible" }}>
       <Beam />
       <Disc />
       {/* the picture: a full-size player shrunk in 3D, tinted green, its darks see-through */}
