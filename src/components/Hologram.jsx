@@ -8,25 +8,23 @@ const asked = new URLSearchParams(window.location.search).get("holo");
 const TRIAL = /^[\w-]{11}$/.test(asked ?? "") ? { id: asked, t: 0, playing: true, at: Date.now() } : null;
 export const embed = (id, params) => `https://www.youtube-nocookie.com/embed/${id}?playsinline=1&rel=0&${params}`;
 
-export const DISC = [0.2925, 0.578, 0.3325, 0.622]; // left, top, right, bottom: on the left of the desk, under the lamp
-export const SCREEN = [0.27, 0.408, 0.355, 0.494];
+export const DISC = [0.5835, 0.562, 0.6235, 0.606]; // left, top, right, bottom: sits on the notepad
+export const SCREEN = [0.562, 0.392, 0.647, 0.478];
 // fades the picture out at all four sides
 const FEATHER = "linear-gradient(to right, transparent, #000 9%, #000 91%, transparent), linear-gradient(transparent, #000 13%, #000 87%, transparent)";
 const pct = (n) => `${n * 100}%`;
 const box = ([x0, y0, x1, y1]) => ({ position: "absolute", left: pct(x0), top: pct(y0), width: pct(x1 - x0), height: pct(y1 - y0) });
 
-// How that patch of desk changes in the renders (public/room/{on,off}_0*.jpg), against the lamp-lit golden-hour still
-const LIGHT = {
-  on: { open: [1, 1, 1], closed: [0.93, 0.93, 0.92], night: [0.92, 0.92, 0.92] },
-  off: { open: [0.42, 0.28, 0.16], closed: [0.28, 0.19, 0.12], night: [0.14, 0.1, 0.08] },
-};
+// How the notepad's own colour changes in the renders (public/room/on_0*.jpg), against the golden-hour still with curtains open
+const CLOSED = [0.48, 0.41, 0.35];
+const NIGHT = [0.29, 0.29, 0.3];
 
 // called by the room every frame. curtain: 0 open .. 1 drawn; night, day: see utils/daylight
 export function lightHologram(root, { curtain, night, day, lampOn }) {
   const mix = (a, b, t) => a + (b - a) * t;
-  const l = LIGHT[lampOn ? "on" : "off"];
-  const [r, g, b] = l.open.map((c, i) => mix(mix(c * (1 + 0.08 * day), l.closed[i], curtain), l.night[i], night));
-  const dark = Math.max(curtain, night, lampOn ? 0 : 0.8);
+  const lamp = lampOn ? 1 : 0.95; // the renders barely change this far from the lamp
+  const [r, g, b] = CLOSED.map((c, i) => mix(mix(1 + 0.08 * day, c, curtain), NIGHT[i], night) * lamp);
+  const dark = Math.max(curtain, night);
   root.querySelector("feColorMatrix").setAttribute("values", `${r} 0 0 0 0  0 ${g} 0 0 0  0 0 ${b} 0 0  0 0 0 1 0`);
   // its own light shows more in a dark room, and washes out by day
   root.querySelector("[data-beam]").style.opacity = mix(1 - 0.3 * day, 1, dark) * (0.8 + 0.2 * dark);
@@ -220,14 +218,12 @@ export default function Hologram({ root, hidden, on, onToggle, audible, onOpen }
   return (
     <div ref={root} style={{ visibility: hidden ? "hidden" : "visible" }}>
       <div style={{ display: on ? "contents" : "none" }}>
-        {/* shades the lamp-lit wall behind, or the light has nothing to show against */}
-        <div className="pointer-events-none" style={{ ...box([SCREEN[0] - 0.014, SCREEN[1] - 0.022, SCREEN[2] + 0.014, DISC[1] + 0.012]), background: "radial-gradient(closest-side, rgba(3,14,6,0.8) 62%, rgba(3,14,6,0))" }} />
         <Beam />
       </div>
       <Disc on={on} />
       {/* the picture: a full-size player shrunk in 3D, tinted green, its darks see-through */}
       <div ref={frame} className="holo-glow pointer-events-none" style={{ ...box(SCREEN), mixBlendMode: "screen", perspective: "600px", visibility: on ? undefined : "hidden" }}>
-        <div style={{ width: "100%", height: "100%", transform: "rotateY(16deg) rotateX(3deg)" }}>
+        <div style={{ width: "100%", height: "100%", transform: "rotateY(-16deg) rotateX(3deg)" }}>
           <div style={{ width: 356, height: 200, transformOrigin: "0 0", transform: `scale(${scale})`, position: "relative" }}>
             {/* light spilling past the edges */}
             <div className="absolute" style={{ inset: -14, borderRadius: 60, background: "radial-gradient(closest-side, rgba(90,255,130,0.55) 55%, rgba(60,255,120,0))", filter: "blur(18px)" }} />
