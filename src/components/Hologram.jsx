@@ -1,29 +1,32 @@
 import { useEffect, useRef, useState } from "react";
+import loadYouTubeIframeApi from "../utils/loadYouTubeIframeApi";
+import { live, position } from "../utils/nowPlaying";
 
-// A little projector on the notepad that floats a live YouTube player above itself. Positions are fractions of the frame.
-// ?holo=<video id> tries another video
+// A little projector on the desk that floats what the owner is playing above itself. Positions are fractions of the frame.
+// ?holo=<video id> stands in for the live signal, to try a video
 const asked = new URLSearchParams(window.location.search).get("holo");
-export const VIDEO = /^[\w-]{11}$/.test(asked ?? "") ? asked : "aqz-KE-bpKQ"; // placeholder: Blender's Big Buck Bunny
-const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-export const embed = (params) => `https://www.youtube-nocookie.com/embed/${VIDEO}?playsinline=1&rel=0&${params}`;
+const TRIAL = /^[\w-]{11}$/.test(asked ?? "") ? { id: asked, t: 0, playing: true, at: Date.now() } : null;
+export const embed = (id, params) => `https://www.youtube-nocookie.com/embed/${id}?playsinline=1&rel=0&${params}`;
 
-export const DISC = [0.5835, 0.562, 0.6235, 0.606]; // left, top, right, bottom: sits on the notepad
-export const SCREEN = [0.562, 0.392, 0.647, 0.478];
+export const DISC = [0.2925, 0.578, 0.3325, 0.622]; // left, top, right, bottom: on the left of the desk, under the lamp
+export const SCREEN = [0.27, 0.408, 0.355, 0.494];
 // fades the picture out at all four sides
 const FEATHER = "linear-gradient(to right, transparent, #000 9%, #000 91%, transparent), linear-gradient(transparent, #000 13%, #000 87%, transparent)";
 const pct = (n) => `${n * 100}%`;
 const box = ([x0, y0, x1, y1]) => ({ position: "absolute", left: pct(x0), top: pct(y0), width: pct(x1 - x0), height: pct(y1 - y0) });
 
-// How the notepad's own colour changes in the renders (public/room/on_0*.jpg), against the golden-hour still with curtains open
-const CLOSED = [0.48, 0.41, 0.35];
-const NIGHT = [0.29, 0.29, 0.3];
+// How that patch of desk changes in the renders (public/room/{on,off}_0*.jpg), against the lamp-lit golden-hour still
+const LIGHT = {
+  on: { open: [1, 1, 1], closed: [0.93, 0.93, 0.92], night: [0.92, 0.92, 0.92] },
+  off: { open: [0.42, 0.28, 0.16], closed: [0.28, 0.19, 0.12], night: [0.14, 0.1, 0.08] },
+};
 
 // called by the room every frame. curtain: 0 open .. 1 drawn; night, day: see utils/daylight
 export function lightHologram(root, { curtain, night, day, lampOn }) {
   const mix = (a, b, t) => a + (b - a) * t;
-  const lamp = lampOn ? 1 : 0.95; // the renders barely change this far from the lamp
-  const [r, g, b] = CLOSED.map((c, i) => mix(mix(1 + 0.08 * day, c, curtain), NIGHT[i], night) * lamp);
-  const dark = Math.max(curtain, night);
+  const l = LIGHT[lampOn ? "on" : "off"];
+  const [r, g, b] = l.open.map((c, i) => mix(mix(c * (1 + 0.08 * day), l.closed[i], curtain), l.night[i], night));
+  const dark = Math.max(curtain, night, lampOn ? 0 : 0.8);
   root.querySelector("feColorMatrix").setAttribute("values", `${r} 0 0 0 0  0 ${g} 0 0 0  0 0 ${b} 0 0  0 0 0 1 0`);
   // its own light shows more in a dark room, and washes out by day
   root.querySelector("[data-beam]").style.opacity = mix(1 - 0.3 * day, 1, dark) * (0.8 + 0.2 * dark);
@@ -43,7 +46,7 @@ const MOTES = [[30, 22, 0.7], [62, 38, 0.5], [47, 57, 0.8], [71, 14, 0.4], [40, 
 
 function Beam() {
   return (
-    <svg data-beam aria-hidden="true" className="pointer-events-none" style={{ ...box([SCREEN[0], SCREEN[3] - 0.004, SCREEN[2], 0.579]), mixBlendMode: "screen", overflow: "visible", filter: "blur(1.1px)" }} viewBox="0 0 100 100" preserveAspectRatio="none">
+    <svg data-beam aria-hidden="true" className="pointer-events-none" style={{ ...box([SCREEN[0], SCREEN[3] - 0.004, SCREEN[2], DISC[1] + 0.017]), mixBlendMode: "screen", overflow: "visible", filter: "blur(1.1px)" }} viewBox="0 0 100 100" preserveAspectRatio="none">
       <defs>
         <linearGradient id="holo-beam" x1="0" y1="1" x2="0" y2="0" gradientUnits="objectBoundingBox">
           <stop offset="0" stopColor="#d8ffdd" stopOpacity="0.95" />
@@ -66,7 +69,7 @@ function Beam() {
 }
 
 // rounded and softly shaded, and slightly out of focus, like the rendered things around it
-function Disc() {
+function Disc({ on }) {
   return (
     <svg aria-hidden="true" className="pointer-events-none" style={{ ...box(DISC), overflow: "visible", filter: "blur(0.55px) saturate(0.9)" }} viewBox="0 0 100 62" preserveAspectRatio="none">
       <defs>
@@ -99,7 +102,7 @@ function Disc() {
       {/* a few fat rivets and two status lamps */}
       {[[11, 34], [23, 42], [77, 42], [89, 34]].map(([x, y]) => <g key={x}><ellipse cx={x} cy={y} rx="3" ry="2" fill="#4c4438" /><ellipse cx={x - 0.6} cy={y - 0.6} rx="1.7" ry="1" fill="#e6d5b2" /></g>)}
       </g>
-      {[36, 64].map((x) => <g key={x}><ellipse cx={x} cy="50.5" rx="3.4" ry="2.2" fill="#231e17" /><ellipse className="holo-streak" cx={x} cy="50.5" rx="2" ry="1.3" fill="#8dffa4" style={{ animationDuration: `${x / 24}s`, filter: "drop-shadow(0 0 2px #3dff6e)" }} /></g>)}
+      {[36, 64].map((x) => <g key={x}><ellipse cx={x} cy="50.5" rx="3.4" ry="2.2" fill="#231e17" /><ellipse className={on ? "holo-streak" : undefined} cx={x} cy="50.5" rx="2" ry="1.3" fill={on ? "#8dffa4" : "#2c5236"} style={on ? { animationDuration: `${x / 24}s`, filter: "drop-shadow(0 0 2px #3dff6e)" } : undefined} /></g>)}
       <g filter="url(#holo-lit)">
       {/* domed turret */}
       <path d="M23 24v7c0 5 12 9 27 9s27-4 27-9v-7z" fill="url(#holo-side)" />
@@ -109,14 +112,97 @@ function Disc() {
       <ellipse cx="50" cy="23" rx="18" ry="6.2" fill="#4b4438" />
       <ellipse cx="50" cy="21.8" rx="15" ry="5" fill="url(#holo-side)" />
       </g>
-      <path className="holo-glow" d="M38 21.5c0-10 24-10 24 0c0 5-24 5-24 0z" fill="url(#holo-lens)" style={{ filter: "drop-shadow(0 0 4px #3dff6e)" }} />
+      <path className={on ? "holo-glow" : undefined} d="M38 21.5c0-10 24-10 24 0c0 5-24 5-24 0z" fill="url(#holo-lens)" style={{ filter: on ? "drop-shadow(0 0 4px #3dff6e)" : "brightness(0.45) saturate(0.6)" }} />
       <ellipse cx="45" cy="17.5" rx="3.4" ry="1.5" fill="#fff" opacity="0.8" />
-      <ellipse data-spill className="holo-glow" cx="50" cy="28" rx="36" ry="12" fill="#3cff78" fillOpacity="0.13" style={{ mixBlendMode: "screen", filter: "blur(2px)" }} />
+      <ellipse data-spill className="holo-glow" cx="50" cy="28" rx="36" ry="12" fill="#3cff78" fillOpacity="0.13" style={{ mixBlendMode: "screen", filter: "blur(2px)", display: on ? undefined : "none" }} />
     </svg>
   );
 }
 
-export default function Hologram({ root, hidden, onOpen }) {
+// what the owner is playing right now, asked for only while this visitor has the projector on
+function useSignal(on) {
+  const [signal, setSignal] = useState(null);
+  useEffect(() => {
+    if (!on) return undefined;
+    if (TRIAL) {
+      setSignal({ ...TRIAL });
+      return undefined;
+    }
+    let gone = false;
+    const pull = () =>
+      fetch("/api/nowplaying")
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null)
+        .then((j) => !gone && setSignal(live(j?.state, Date.now())));
+    pull();
+    const timer = setInterval(pull, 4000);
+    return () => {
+      gone = true;
+      clearInterval(timer);
+      setSignal(null);
+    };
+  }, [on]);
+  return on ? signal : null;
+}
+
+// a YouTube player that keeps step with the signal
+function Player({ signal, audible, onFail }) {
+  const host = useRef(null);
+  const player = useRef(null);
+  const loaded = useRef(signal.id);
+  const fail = useRef(onFail);
+  fail.current = onFail;
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let gone = false;
+    const el = host.current.appendChild(document.createElement("div")); // the API swaps this for its iframe
+    loadYouTubeIframeApi().then((YT) => {
+      if (gone) return;
+      player.current = new YT.Player(el, {
+        width: 356,
+        height: 200,
+        host: "https://www.youtube-nocookie.com",
+        videoId: loaded.current,
+        playerVars: { autoplay: 1, mute: 1, controls: 0, playsinline: 1, rel: 0 },
+        events: {
+          onReady: (e) => {
+            Object.assign(e.target.getIframe(), { title: "Hologram video", tabIndex: -1 });
+            setReady(true);
+          },
+          onError: () => fail.current(loaded.current), // e.g. the uploader forbids embedding
+          onAutoplayBlocked: (e) => {
+            e.target.mute();
+            e.target.playVideo();
+          },
+        },
+      });
+    });
+    return () => {
+      gone = true;
+      player.current?.destroy();
+      player.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    const p = player.current;
+    if (!ready || !p) return;
+    const at = position(signal, Date.now());
+    if (loaded.current !== signal.id) {
+      loaded.current = signal.id;
+      p.loadVideoById({ videoId: signal.id, startSeconds: at });
+    } else if (Math.abs(p.getCurrentTime() - at) > 2.5) p.seekTo(at, true);
+    if (signal.playing) p.playVideo();
+    else p.pauseVideo();
+  }, [ready, signal]);
+  useEffect(() => {
+    if (!ready || !player.current) return;
+    if (audible) player.current.unMute();
+    else player.current.mute();
+  }, [ready, audible]);
+  return <div ref={host} style={{ width: 356, height: 200 }} />;
+}
+
+export default function Hologram({ root, hidden, on, onToggle, audible, onOpen }) {
   const frame = useRef(null);
   const [scale, setScale] = useState(0);
   useEffect(() => {
@@ -124,26 +210,46 @@ export default function Hologram({ root, hidden, onOpen }) {
     watch.observe(frame.current);
     return () => watch.disconnect();
   }, []);
+  const signal = useSignal(on);
+  const [failed, setFailed] = useState(null);
+  const video = signal && signal.id !== failed ? signal : null;
+  const open = (e, then) => {
+    e.currentTarget.blur();
+    then();
+  };
   return (
     <div ref={root} style={{ visibility: hidden ? "hidden" : "visible" }}>
-      <Beam />
-      <Disc />
+      <div style={{ display: on ? "contents" : "none" }}>
+        {/* shades the lamp-lit wall behind, or the light has nothing to show against */}
+        <div className="pointer-events-none" style={{ ...box([SCREEN[0] - 0.014, SCREEN[1] - 0.022, SCREEN[2] + 0.014, DISC[1] + 0.012]), background: "radial-gradient(closest-side, rgba(3,14,6,0.8) 62%, rgba(3,14,6,0))" }} />
+        <Beam />
+      </div>
+      <Disc on={on} />
       {/* the picture: a full-size player shrunk in 3D, tinted green, its darks see-through */}
-      <div ref={frame} className="holo-glow pointer-events-none" style={{ ...box(SCREEN), mixBlendMode: "screen", perspective: "600px" }}>
-        <div style={{ width: "100%", height: "100%", transform: "rotateY(-16deg) rotateX(3deg)" }}>
+      <div ref={frame} className="holo-glow pointer-events-none" style={{ ...box(SCREEN), mixBlendMode: "screen", perspective: "600px", visibility: on ? undefined : "hidden" }}>
+        <div style={{ width: "100%", height: "100%", transform: "rotateY(16deg) rotateX(3deg)" }}>
           <div style={{ width: 356, height: 200, transformOrigin: "0 0", transform: `scale(${scale})`, position: "relative" }}>
             {/* light spilling past the edges */}
             <div className="absolute" style={{ inset: -14, borderRadius: 60, background: "radial-gradient(closest-side, rgba(90,255,130,0.55) 55%, rgba(60,255,120,0))", filter: "blur(18px)" }} />
-            <div style={{ position: "relative", maskImage: FEATHER, maskComposite: "intersect", WebkitMaskImage: FEATHER, WebkitMaskComposite: "source-in", filter: "grayscale(1) sepia(1) hue-rotate(65deg) saturate(4) brightness(1.05)", opacity: 0.92 }}>
-            <iframe title="Hologram video" tabIndex={-1} src={embed(`autoplay=${still ? 0 : 1}&mute=1&controls=0&loop=1&playlist=${VIDEO}`)} allow="autoplay; encrypted-media" style={{ width: 356, height: 200, border: 0 }} />
-            <div className="absolute inset-0" style={{ background: "repeating-linear-gradient(rgba(0,0,0,0.45) 0 2px, transparent 2px 6px)" }} />
+            <div style={{ position: "relative", height: 200, maskImage: FEATHER, maskComposite: "intersect", WebkitMaskImage: FEATHER, WebkitMaskComposite: "source-in", filter: "grayscale(1) sepia(1) hue-rotate(65deg) saturate(4) brightness(1.05)", opacity: 0.92 }}>
+              {on && (video ? (
+                <Player signal={video} audible={audible} onFail={setFailed} />
+              ) : (
+                <div className="holo-static">
+                  <span>NO SIGNAL</span>
+                </div>
+              ))}
+              <div className="absolute inset-0" style={{ background: "repeating-linear-gradient(rgba(0,0,0,0.45) 0 2px, transparent 2px 6px)" }} />
               {/* the corners go soft and washed out */}
               <div className="absolute inset-0" style={{ backdropFilter: "blur(5px) brightness(1.3)", WebkitBackdropFilter: "blur(5px) brightness(1.3)", maskImage: "radial-gradient(closest-side, transparent 68%, #000 125%)", WebkitMaskImage: "radial-gradient(closest-side, transparent 68%, #000 125%)" }} />
             </div>
           </div>
         </div>
       </div>
-      <button aria-label="Watch the hologram" title="Watch" className="absolute cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-200" style={box([SCREEN[0], SCREEN[1], SCREEN[2], DISC[3]])} onClick={(e) => { e.currentTarget.blur(); onOpen(); }} />
+      {video && (
+        <button aria-label="Watch the hologram" title="Watch" className="absolute cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-200" style={box(SCREEN)} onClick={(e) => open(e, () => onOpen({ id: video.id, start: Math.floor(position(video, Date.now())) }))} />
+      )}
+      <button aria-label="Hologram projector" aria-pressed={on} title={on ? "Turn the projector off" : "Turn the projector on"} className="absolute cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-200" style={box(DISC)} onClick={(e) => open(e, onToggle)} />
     </div>
   );
 }

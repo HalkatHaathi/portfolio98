@@ -146,6 +146,7 @@ export default function Room({ onEnter }) {
   };
   // a game brings its own sound: the radio and the room go quiet while the Game Boy is up
   const playing = view?.kind === "gameboy" || view?.kind === "holo"; // both bring their own sound
+  const [projecting, setProjecting] = useState(false);
   useEffect(() => {
     if (!playing) return undefined;
     const wasOn = radio.current?.on;
@@ -190,6 +191,11 @@ export default function Room({ onEnter }) {
   const changeVolume = (v) => {
     setVolume(v);
     audio.current?.setRadioVolume(v);
+  };
+  const toggleProjector = () => {
+    if (!projecting) radio.current?.stop(); // what it projects has its own sound
+    audio.current?.fanKey();
+    setProjecting(!projecting);
   };
   const toggleRadio = () => {
     if (radio.current.on) return radio.current.stop();
@@ -690,7 +696,7 @@ export default function Room({ onEnter }) {
                 onClick={(e) => { if (e.detail) e.currentTarget.blur(); pushPower(what); }}
               />
             ))}
-            {ready && view?.kind !== "holo" && <Hologram root={holo} hidden={Boolean(zoom)} onOpen={() => setView({ kind: "holo" })} />}
+            {ready && view?.kind !== "holo" && <Hologram root={holo} hidden={Boolean(zoom)} on={projecting} onToggle={toggleProjector} audible={!mute && !station && !zoom && !playing} onOpen={(video) => setView({ kind: "holo", ...video })} />}
             {curtain && (
               <button
                 aria-label={closed ? "Open the curtains" : "Close the curtains"}
@@ -797,7 +803,7 @@ export default function Room({ onEnter }) {
             </div>
           ) : view.kind === "holo" ? (
             // the plain player: nothing tinted or laid over it
-            <iframe title="Video" src={embed("autoplay=1")} allow="autoplay; encrypted-media; fullscreen" allowFullScreen className="shadow-2xl" style={{ width: "min(80vw, 960px)", aspectRatio: "16 / 9", border: 0 }} />
+            <iframe title="Video" src={embed(view.id, `autoplay=1&start=${view.start}&mute=${mute ? 1 : 0}`)} allow="autoplay; encrypted-media; fullscreen" allowFullScreen className="shadow-2xl" style={{ width: "min(80vw, 960px)", aspectRatio: "16 / 9", border: 0 }} />
           ) : view.kind === "cube" ? (
             <RubiksCube onTurn={() => audio.current?.cube()} />
           ) : view.kind === "note" ? (

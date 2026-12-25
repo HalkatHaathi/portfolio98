@@ -52,3 +52,26 @@ body {
 @keyframes gbLight { 0% { opacity: 0; } 30% { opacity: 0.55; } 45% { opacity: 0.3; } 100% { opacity: 1; } }
 @keyframes gbZoom { from { transform: translate(38vw, 42vh) scale(0.08); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .gb-anim { animation: none !important; } }
+
+/* the hologram with nothing to show: rolling snow behind the words */
+.holo-static {
+  width: 356px;
+  height: 200px;
+  display: grid;
+  place-items: center;
+  background: #111 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.55' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.75'/%3E%3C/svg%3E");
+  animation: holoSnow 0.4s steps(4) infinite;
+}
+.holo-static span {
+  padding: 4px 14px;
+  background: rgba(0, 0, 0, 0.8);
+  color: #fff;
+  font: bold 34px monospace;
+  letter-spacing: 4px;
+}
+@keyframes holoSnow {
+  to { background-position: 97px 61px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .holo-static { animation: none; }
+}

@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Hologram: share what I'm playing",
+  "version": "1.0.0",
+  "description": "Sends the YouTube or YouTube Music video you are playing to your portfolio's hologram.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://portfolio98-gilt.vercel.app/*", "http://localhost/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_popup": "popup.html" },
+  "incognito": "not_allowed",
+  "content_scripts": [{ "matches": ["https://www.youtube.com/*", "https://music.youtube.com/*"], "js": ["content.js"] }]
+}

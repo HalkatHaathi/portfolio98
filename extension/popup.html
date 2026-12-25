@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  body { width: 260px; margin: 12px; font: 13px system-ui; }
+  label { display: block; margin-top: 8px; }
+  input:not([type="checkbox"]) { box-sizing: border-box; width: 100%; }
+</style>
+<label><input id="share" type="checkbox" /> Show what I'm playing to site visitors</label>
+<label>Site <input id="site" type="url" /></label>
+<label>Secret key <input id="key" type="password" /></label>
+<p id="status"></p>
+<script src="popup.js"></script>
