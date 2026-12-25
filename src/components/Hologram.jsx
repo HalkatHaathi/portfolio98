@@ -15,13 +15,19 @@ const pct = (n) => `${n * 100}%`;
 const box = ([x0, y0, x1, y1]) => ({ position: "absolute", left: pct(x0), top: pct(y0), width: pct(x1 - x0), height: pct(y1 - y0) });
 
 // streaks of the beam: [where it reaches on the picture 0-100, width there, strength, seconds per jitter]. The gaps between them are on purpose
-const STREAKS = [[1, 5, 0.5, 2.3], [8, 2, 0.8, 1.1], [13, 9, 0.3, 3.1], [27, 1, 0.9, 0.7], [31, 6, 0.45, 1.9], [44, 12, 0.25, 2.7], [59, 1.5, 0.85, 0.9], [66, 7, 0.4, 2.1], [79, 2, 0.7, 1.3], [84, 4, 0.3, 3.7], [94, 5, 0.55, 1.7]];
+const STREAKS = [
+  [0, 3, 0.7, 2.3], [4.5, 1, 0.9, 1.1], [6.5, 4, 0.3, 3.1], [13, 0.8, 0.8, 0.7], [15, 2.5, 0.5, 1.9], // gap
+  [24, 1.2, 0.9, 2.7], [26.5, 5, 0.25, 1.5], [33, 0.7, 1, 0.9], [35, 2, 0.45, 2.1], // gap
+  [43, 6, 0.2, 3.3], [46, 0.8, 0.85, 1.2], [50.5, 1.5, 0.7, 0.8], [53, 3, 0.35, 2.5], // gap
+  [62, 0.9, 1, 1.4], [64, 4, 0.4, 2.9], [69.5, 0.6, 0.75, 0.6], // gap
+  [77, 2.5, 0.65, 1.7], [81, 0.8, 0.95, 1], [83, 5, 0.25, 3.7], [91, 1.2, 0.8, 1.3], [95, 4, 0.5, 2],
+];
 // dust caught in the light: [x, y, radius]
 const MOTES = [[30, 22, 0.7], [62, 38, 0.5], [47, 57, 0.8], [71, 14, 0.4], [40, 74, 0.4], [55, 30, 0.35]];
 
 function Beam() {
   return (
-    <svg aria-hidden="true" className="holo-glow pointer-events-none" style={{ ...box([SCREEN[0], SCREEN[3] - 0.004, SCREEN[2], 0.579]), mixBlendMode: "screen", overflow: "visible" }} viewBox="0 0 100 100" preserveAspectRatio="none">
+    <svg aria-hidden="true" className="holo-glow pointer-events-none" style={{ ...box([SCREEN[0], SCREEN[3] - 0.004, SCREEN[2], 0.579]), mixBlendMode: "screen", overflow: "visible", filter: "blur(1.1px)" }} viewBox="0 0 100 100" preserveAspectRatio="none">
       <defs>
         <linearGradient id="holo-beam" x1="0" y1="1" x2="0" y2="0" gradientUnits="objectBoundingBox">
           <stop offset="0" stopColor="#d8ffdd" stopOpacity="0.95" />
@@ -29,7 +35,7 @@ function Beam() {
           <stop offset="1" stopColor="#3cff78" stopOpacity="0.08" />
         </linearGradient>
       </defs>
-      <path d="M2 0H98L54 100H46Z" fill="url(#holo-beam)" opacity="0.22" />
+      <path d="M2 0H98L54 100H46Z" fill="url(#holo-beam)" opacity="0.08" />
       {STREAKS.map(([x, w, o, t]) => (
         <g key={x} opacity={o}>
           <path className="holo-streak" d={`M${x} 0h${w}L${46 + ((x + w) * 8) / 100} 100L${46 + (x * 8) / 100} 100Z`} fill="url(#holo-beam)" style={{ animationDuration: `${t}s`, animationDelay: `-${x / 40}s` }} />
@@ -41,51 +47,45 @@ function Beam() {
   );
 }
 
+// rounded and softly shaded, and slightly out of focus, like the rendered things around it
 function Disc() {
   return (
-    <svg aria-hidden="true" className="pointer-events-none" style={{ ...box(DISC), overflow: "visible" }} viewBox="0 0 100 62" preserveAspectRatio="none">
+    <svg aria-hidden="true" className="pointer-events-none" style={{ ...box(DISC), overflow: "visible", filter: "blur(0.55px) saturate(0.9)" }} viewBox="0 0 100 62" preserveAspectRatio="none">
       <defs>
-        {/* brushed metal, lit from the lamp on the left */}
+        {/* warm lamp light from the left, falling off into shade */}
         <linearGradient id="holo-side">
-          <stop offset="0" stopColor="#4a453a" /><stop offset="0.18" stopColor="#8d8673" /><stop offset="0.34" stopColor="#57544a" /><stop offset="0.75" stopColor="#2c2c28" /><stop offset="0.93" stopColor="#55554a" /><stop offset="1" stopColor="#23231f" />
+          <stop offset="0" stopColor="#8a755a" /><stop offset="0.16" stopColor="#c4b193" /><stop offset="0.45" stopColor="#7b705f" /><stop offset="0.82" stopColor="#453f36" /><stop offset="1" stopColor="#5b5142" />
         </linearGradient>
-        <linearGradient id="holo-top" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#b3ab95" /><stop offset="0.45" stopColor="#77766a" /><stop offset="1" stopColor="#45463f" />
-        </linearGradient>
-        <radialGradient id="holo-lens" cx="0.45" cy="0.4">
-          <stop offset="0" stopColor="#f2fff3" /><stop offset="0.35" stopColor="#7dff9a" /><stop offset="1" stopColor="#0c3a1a" />
+        <radialGradient id="holo-top" cx="0.28" cy="0.28" r="0.85">
+          <stop offset="0" stopColor="#e3d2b0" /><stop offset="0.5" stopColor="#a3957b" /><stop offset="1" stopColor="#5f5749" />
+        </radialGradient>
+        <radialGradient id="holo-lens" cx="0.42" cy="0.36">
+          <stop offset="0" stopColor="#f2fff0" /><stop offset="0.35" stopColor="#86f59c" /><stop offset="0.8" stopColor="#2f8a49" /><stop offset="1" stopColor="#123c20" />
         </radialGradient>
       </defs>
-      <ellipse cx="52" cy="50" rx="55" ry="13" fill="rgba(0,0,0,0.5)" style={{ filter: "blur(1.5px)" }} />
-      {/* cable off the back */}
-      <path d="M88 34C104 32 106 46 120 40" fill="none" stroke="#171614" strokeWidth="2.2" strokeLinecap="round" />
-      {/* base ring, its grooves and vents */}
-      <path d="M4 34v9c0 8 21 14 46 14s46-6 46-14v-9z" fill="url(#holo-side)" />
-      <path d="M4 39c0 8 21 14 46 14s46-6 46-14" fill="none" stroke="#14140f" strokeWidth="0.8" />
-      <path d="M4 40c0 8 21 14 46 14s46-6 46-14" fill="none" stroke="#a9a28d" strokeWidth="0.3" opacity="0.6" />
-      {[34, 38, 42, 46, 50, 54, 58, 62].map((x) => <rect key={x} x={x} y="49.6" width="1.6" height="4.6" rx="0.5" fill="#11110d" />)}
-      {[13, 24, 76, 87].map((x) => <g key={x}><circle cx={x} cy={x < 20 || x > 80 ? 43.5 : 47.5} r="2.1" fill="#171712" /><circle className="holo-streak" cx={x} cy={x < 20 || x > 80 ? 43.5 : 47.5} r="1.1" fill="#7dff9a" style={{ animationDuration: `${x / 30}s` }} /></g>)}
-      <ellipse cx="50" cy="34" rx="46" ry="14.5" fill="url(#holo-top)" />
-      <ellipse cx="50" cy="34" rx="46" ry="14.5" fill="none" stroke="#d6cdb2" strokeWidth="0.5" opacity="0.7" />
-      <ellipse cx="50" cy="33.5" rx="39" ry="11.8" fill="none" stroke="#2a2a24" strokeWidth="1" />
-      {/* panel seams and screws around the top plate */}
-      {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((d) => {
-        const c = Math.cos((d * Math.PI) / 180), n = Math.sin((d * Math.PI) / 180);
-        return <g key={d}><path d={`M${50 + 39 * c} ${33.5 + 11.8 * n}L${50 + 46 * c} ${34 + 14.5 * n}`} stroke="#3a3a33" strokeWidth="0.5" /><circle cx={50 + 34 * Math.cos(((d + 15) * Math.PI) / 180)} cy={33 + 10 * Math.sin(((d + 15) * Math.PI) / 180)} r="0.9" fill="#2b2b25" stroke="#bdb6a0" strokeWidth="0.3" /></g>;
-      })}
-      {/* raised turret with ribs */}
-      <path d="M22 24v8c0 4.5 13 8 28 8s28-3.5 28-8v-8z" fill="url(#holo-side)" />
-      {[26, 31, 37, 44, 51, 58, 65, 70, 74].map((x) => <path key={x} d={`M${x} ${27 + 6 * Math.sin((Math.PI * (x - 22)) / 56)}v5`} stroke="#15150f" strokeWidth="1" />)}
-      <ellipse cx="50" cy="24" rx="28" ry="9" fill="url(#holo-top)" />
-      <ellipse cx="50" cy="24" rx="28" ry="9" fill="none" stroke="#e0d8bd" strokeWidth="0.4" opacity="0.7" />
-      {/* lens: collar, bezel, glass and its glint */}
-      <ellipse cx="50" cy="23.5" rx="19" ry="6.2" fill="#2a2b25" />
-      <ellipse cx="50" cy="22.5" rx="17" ry="5.5" fill="url(#holo-side)" />
-      <ellipse cx="50" cy="22" rx="13" ry="4.2" fill="#0b120c" />
-      <ellipse className="holo-glow" cx="50" cy="22" rx="10.5" ry="3.4" fill="url(#holo-lens)" style={{ filter: "drop-shadow(0 0 3px #3dff6e)" }} />
-      <ellipse cx="46" cy="20.8" rx="3" ry="0.8" fill="#fff" opacity="0.7" />
-      {/* green bounce on the metal */}
-      <ellipse className="holo-glow" cx="50" cy="28" rx="34" ry="11" fill="#3cff78" fillOpacity="0.14" style={{ mixBlendMode: "screen" }} />
+      {/* contact shadow: tight under the base, wide and faint around it */}
+      <ellipse cx="55" cy="51" rx="56" ry="13" fill="#140a02" opacity="0.4" style={{ filter: "blur(3px)" }} />
+      <ellipse cx="51" cy="52" rx="45" ry="8" fill="#140a02" opacity="0.6" style={{ filter: "blur(1px)" }} />
+      <path d="M88 36C104 33 106 47 121 41" fill="none" stroke="#231d18" strokeWidth="3.2" strokeLinecap="round" />
+      {/* chunky base with a bevelled lip */}
+      <path d="M3 34v7c0 9 21 15 47 15s47-6 47-15v-7z" fill="url(#holo-side)" />
+      <path d="M7 46c6 6 23 10 43 10s37-4 43-10" fill="none" stroke="#211c16" strokeWidth="2.4" opacity="0.55" />
+      <ellipse cx="50" cy="34" rx="47" ry="15" fill="url(#holo-top)" />
+      <path d="M4 34c1 8 21 14.5 46 14.5s45-6.5 46-14.5" fill="none" stroke="#f3e2bd" strokeWidth="1.3" opacity="0.6" strokeLinecap="round" />
+      <ellipse cx="50" cy="33.5" rx="35" ry="10.5" fill="#4a4338" opacity="0.55" />
+      {/* a few fat rivets and two status lamps */}
+      {[[11, 34], [23, 42], [77, 42], [89, 34]].map(([x, y]) => <g key={x}><ellipse cx={x} cy={y} rx="3" ry="2" fill="#4c4438" /><ellipse cx={x - 0.6} cy={y - 0.6} rx="1.7" ry="1" fill="#e6d5b2" /></g>)}
+      {[36, 64].map((x) => <g key={x}><ellipse cx={x} cy="50.5" rx="3.4" ry="2.2" fill="#231e17" /><ellipse className="holo-streak" cx={x} cy="50.5" rx="2" ry="1.3" fill="#8dffa4" style={{ animationDuration: `${x / 24}s`, filter: "drop-shadow(0 0 2px #3dff6e)" }} /></g>)}
+      {/* domed turret */}
+      <path d="M23 24v7c0 5 12 9 27 9s27-4 27-9v-7z" fill="url(#holo-side)" />
+      <ellipse cx="50" cy="24" rx="27" ry="9.5" fill="url(#holo-top)" />
+      <path d="M24 25c2 5 13 8.5 26 8.5s24-3.5 26-8.5" fill="none" stroke="#f3e2bd" strokeWidth="1" opacity="0.55" strokeLinecap="round" />
+      {/* fat collar and a glass dome for a lens */}
+      <ellipse cx="50" cy="23" rx="18" ry="6.2" fill="#4b4438" />
+      <ellipse cx="50" cy="21.8" rx="15" ry="5" fill="url(#holo-side)" />
+      <path className="holo-glow" d="M38 21.5c0-10 24-10 24 0c0 5-24 5-24 0z" fill="url(#holo-lens)" style={{ filter: "drop-shadow(0 0 4px #3dff6e)" }} />
+      <ellipse cx="45" cy="17.5" rx="3.4" ry="1.5" fill="#fff" opacity="0.8" />
+      <ellipse className="holo-glow" cx="50" cy="28" rx="36" ry="12" fill="#3cff78" fillOpacity="0.13" style={{ mixBlendMode: "screen", filter: "blur(2px)" }} />
     </svg>
   );
 }
