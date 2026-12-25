@@ -5,7 +5,7 @@ Shows the YouTube / YouTube Music video you are playing on the site's hologram. 
 Anything you play in youtube.com or music.youtube.com while sharing is on is public, unlisted videos included.
 
 ## Once, on Vercel
-1. In the project, add the **Upstash Redis** integration (Storage tab, free plan). It sets the database variables itself.
+1. In the project, add a **Redis** database (Storage tab, free plan) and connect it. The project needs the `REDIS_URL` variable it gives you.
 2. Add an environment variable `HOLO_KEY`: any long random text (`openssl rand -hex 24`).
 3. Redeploy.
 
