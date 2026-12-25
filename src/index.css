@@ -41,7 +41,11 @@ body {
 @media (prefers-reduced-motion: reduce) { .crt-screen, .page-repaint { animation: none; } }
 .holo-glow { animation: holoFlicker 3.2s steps(1) infinite; }
 @keyframes holoFlicker { 0%, 100% { opacity: 1; } 41% { opacity: 0.82; } 43% { opacity: 1; } 76% { opacity: 0.9; } 79% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .holo-glow { animation: none; } }
+.holo-streak { animation: holoJitter 2s steps(1) infinite; }
+@keyframes holoJitter { 0% { opacity: 1; } 17% { opacity: 0.35; transform: translateX(0.8px); } 23% { opacity: 0.9; transform: none; } 52% { opacity: 0.15; } 58% { opacity: 1; transform: translateX(-0.6px); } 83% { opacity: 0.6; transform: none; } }
+.holo-band { animation: holoBand 2.6s linear infinite; }
+@keyframes holoBand { 0% { opacity: 0; } 20% { opacity: 0.5; } 55% { opacity: 0.1; } 60%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .holo-glow, .holo-streak, .holo-band { animation: none; } }
 @keyframes appFade { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
 @keyframes roomPowerOn { from { opacity: 0; filter: brightness(3); } to { opacity: 1; filter: none; } }
 /* the Game Boy's old reflective screen warming up, then the set coming up to the eye from the chair */
