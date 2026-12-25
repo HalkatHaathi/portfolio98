@@ -9,6 +9,8 @@ export const embed = (params) => `https://www.youtube-nocookie.com/embed/${VIDEO
 
 export const DISC = [0.5835, 0.562, 0.6235, 0.606]; // left, top, right, bottom: sits on the notepad
 export const SCREEN = [0.562, 0.392, 0.647, 0.478];
+// fades the picture out at all four sides
+const FEATHER = "linear-gradient(to right, transparent, #000 9%, #000 91%, transparent), linear-gradient(transparent, #000 13%, #000 87%, transparent)";
 const pct = (n) => `${n * 100}%`;
 const box = ([x0, y0, x1, y1]) => ({ position: "absolute", left: pct(x0), top: pct(y0), width: pct(x1 - x0), height: pct(y1 - y0) });
 
@@ -103,9 +105,15 @@ export default function Hologram({ hidden, onOpen }) {
       {/* the picture: a full-size player shrunk in 3D, tinted green, its darks see-through */}
       <div ref={frame} className="holo-glow pointer-events-none" style={{ ...box(SCREEN), mixBlendMode: "screen", perspective: "600px" }}>
         <div style={{ width: "100%", height: "100%", transform: "rotateY(-16deg) rotateX(3deg)" }}>
-          <div style={{ width: 356, height: 200, transformOrigin: "0 0", transform: `scale(${scale})`, position: "relative", filter: "grayscale(1) sepia(1) hue-rotate(65deg) saturate(4) brightness(1.05)", opacity: 0.92, boxShadow: "0 0 28px 4px rgba(60,255,120,0.55)" }}>
+          <div style={{ width: 356, height: 200, transformOrigin: "0 0", transform: `scale(${scale})`, position: "relative" }}>
+            {/* light spilling past the edges */}
+            <div className="absolute" style={{ inset: -14, borderRadius: 60, background: "radial-gradient(closest-side, rgba(90,255,130,0.55) 55%, rgba(60,255,120,0))", filter: "blur(18px)" }} />
+            <div style={{ position: "relative", maskImage: FEATHER, maskComposite: "intersect", WebkitMaskImage: FEATHER, WebkitMaskComposite: "source-in", filter: "grayscale(1) sepia(1) hue-rotate(65deg) saturate(4) brightness(1.05)", opacity: 0.92 }}>
             <iframe title="Hologram video" tabIndex={-1} src={embed(`autoplay=${still ? 0 : 1}&mute=1&controls=0&loop=1&playlist=${VIDEO}`)} allow="autoplay; encrypted-media" style={{ width: 356, height: 200, border: 0 }} />
             <div className="absolute inset-0" style={{ background: "repeating-linear-gradient(rgba(0,0,0,0.45) 0 2px, transparent 2px 6px)" }} />
+              {/* the corners go soft and washed out */}
+              <div className="absolute inset-0" style={{ backdropFilter: "blur(5px) brightness(1.3)", WebkitBackdropFilter: "blur(5px) brightness(1.3)", maskImage: "radial-gradient(closest-side, transparent 68%, #000 125%)", WebkitMaskImage: "radial-gradient(closest-side, transparent 68%, #000 125%)" }} />
+            </div>
           </div>
         </div>
       </div>
